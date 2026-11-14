@@ -1,0 +1,128 @@
+package com.promedio.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.promedio.app.data.prefs.Tema
+import com.promedio.app.ui.pantallas.AjustesScreen
+import com.promedio.app.ui.pantallas.CicloScreen
+import com.promedio.app.ui.pantallas.CursoScreen
+import com.promedio.app.ui.pantallas.HistorialScreen
+import com.promedio.app.ui.pantallas.PrimerArranqueScreen
+import com.promedio.app.ui.theme.PromedioTheme
+
+object Rutas {
+    const val INICIO = "inicio"
+    const val HISTORIAL = "historial"
+    const val AJUSTES = "ajustes"
+    const val CURSO = "curso/{id}"
+    const val CICLO = "ciclo/{id}"
+    fun curso(id: Long) = "curso/$id"
+    fun ciclo(id: Long) = "ciclo/$id"
+}
+
+private data class Pestana(val ruta: String, val titulo: String, val icono: ImageVector)
+
+private val PESTANAS = listOf(
+    Pestana(Rutas.INICIO, "Inicio", Icons.Filled.Home),
+    Pestana(Rutas.HISTORIAL, "Historial", Icons.Filled.DateRange),
+    Pestana(Rutas.AJUSTES, "Ajustes", Icons.Filled.Settings),
+)
+
+@Composable
+fun PromedioAppUi() {
+    val vm: AjustesViewModel = viewModel(factory = AjustesViewModel.factory(container()))
+    val ajustes by vm.ajustes.collectAsStateWithLifecycle()
+    val a = ajustes
+
+    PromedioTheme(tema = a?.tema ?: Tema.SISTEMA, colorDinamico = a?.colorDinamico ?: true) {
+        when {
+            a == null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+            a.notaAprobatoriaMil == null -> PrimerArranqueScreen(onGuardar = { vm.guardarNotaAprobatoria(it) })
+            else -> NavegacionPrincipal()
+        }
+    }
+}
+
+@Composable
+private fun NavegacionPrincipal() {
+    val nav = rememberNavController()
+    val entrada by nav.currentBackStackEntryAsState()
+    val destino = entrada?.destination
+    val mostrarBarra = PESTANAS.any { p -> destino?.route == p.ruta }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            if (mostrarBarra) {
+                NavigationBar {
+                    PESTANAS.forEach { p ->
+                        val seleccionada = destino?.hierarchy?.any { it.route == p.ruta } == true
+                        NavigationBarItem(
+                            selected = seleccionada,
+                            onClick = {
+                                nav.navigate(p.ruta) {
+                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Icon(p.icono, contentDescription = null) },
+                            label = { Text(p.titulo) },
+                        )
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        NavHost(
+            navController = nav,
+            startDestination = Rutas.INICIO,
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+        ) {
+            composable(Rutas.INICIO) {
+                CicloScreen(cicloId = null, onAbrirCurso = { nav.navigate(Rutas.curso(it)) })
+            }
+            composable(Rutas.HISTORIAL) {
+                HistorialScreen(onAbrirCiclo = { nav.navigate(Rutas.ciclo(it)) })
+            }
+            composable(Rutas.AJUSTES) { AjustesScreen() }
+            composable(Rutas.CURSO, arguments = listOf(navArgument("id") { type = NavType.LongType })) { e ->
+                CursoScreen(cursoId = e.arguments!!.getLong("id"), onVolver = { nav.popBackStack() })
+            }
+            composable(Rutas.CICLO, arguments = listOf(navArgument("id") { type = NavType.LongType })) { e ->
+                CicloScreen(
+                    cicloId = e.arguments!!.getLong("id"),
+                    onAbrirCurso = { nav.navigate(Rutas.curso(it)) },
+                    onVolver = { nav.popBackStack() },
+                )
+            }
+        }
+    }
+}
