@@ -14,13 +14,13 @@ android {
         applicationId = "com.promedio.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
 
     signingConfigs {
         create("release") {
-            // Se lee desde keystore.properties (no versionado). Si no existe, el release queda sin firmar.
+            // Se lee desde keystore.properties (no versionado). Si no existe, el release se firma con la clave debug.
             val propsFile = rootProject.file("keystore.properties")
             if (propsFile.exists()) {
                 val props = Properties().apply { propsFile.inputStream().use { load(it) } }
