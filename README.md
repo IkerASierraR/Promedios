@@ -118,12 +118,16 @@ Si los porcentajes de una unidad o curso no suman 100%, la app te deja guardar, 
 ## 🏗️ Arquitectura
 
 ```mermaid
-flowchart LR
-    UI["🖼️ ui/<br/>Compose + ViewModels"] --> REPO["📦 data/repo<br/>Repositorios"]
-    UI --> DOM["🧮 domain/<br/>Calculadora pura"]
-    REPO --> DB[("🗄️ Room<br/>SQLite")]
-    REPO --> DS[("⚙️ DataStore<br/>Ajustes")]
-    REPO -. mapea a .-> DOM
+flowchart TB
+    UI["ui · Compose + ViewModels"]
+    DOM["domain · Calculadora pura"]
+    REPO["data/repo · Repositorios"]
+    DB[("Room · SQLite")]
+    DS[("DataStore · Ajustes")]
+    UI --> REPO
+    UI --> DOM
+    REPO --> DB
+    REPO --> DS
 
     style UI fill:#3F51B5,color:#fff,stroke:#283593
     style DOM fill:#2E7D32,color:#fff,stroke:#1B5E20
