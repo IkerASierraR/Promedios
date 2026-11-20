@@ -10,7 +10,7 @@
 
 <br/>
 
-[![Descargar APK](https://img.shields.io/badge/Descargar-APK%20v1.0-3F51B5?style=for-the-badge&logo=android&logoColor=white)](https://github.com/IkerASierraR/promedio/releases/latest)
+[![Descargar APK](https://img.shields.io/badge/Descargar-APK%20v1.1-3F51B5?style=for-the-badge&logo=android&logoColor=white)](https://github.com/IkerASierraR/promedio/releases/latest)
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?style=flat-square&logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)
@@ -145,7 +145,7 @@ app/src/main/java/com/promedio/app/
 
 ## 🚀 Instalar
 
-1. Descarga **`promedio-v1.0.apk`** desde [Releases](https://github.com/IkerASierraR/promedio/releases/latest).
+1. Descarga **`promedio-v1.1.apk`** desde [Releases](https://github.com/IkerASierraR/promedio/releases/latest).
 2. Ábrelo en tu Android (8.0 o superior).
 3. Si te lo pide, permite instalar apps de orígenes desconocidos.
 
