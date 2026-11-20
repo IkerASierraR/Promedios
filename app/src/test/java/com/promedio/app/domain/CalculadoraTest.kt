@@ -23,23 +23,23 @@ class CalculadoraTest {
 
     @Test
     fun promedioUnidad_practica40_examen60() {
-        // Unidad 1 (40%): Práctica 40% = 12, Examen 60% = 14 -> 13.200
+        // Unidad 1 (40%): Práctica 40% = 12, Examen 60% = 14 -> 13.20
         val u = unidad(1, "40", eval(1, "40", "12"), eval(2, "60", "14"))
-        assertEquals("13.200", DecimalParser.formatearTruncado(Calculadora.promedioUnidad(u.evaluaciones)))
+        assertEquals("13.20", DecimalParser.formatearTruncado(Calculadora.promedioUnidad(u.evaluaciones)))
         // Aporte al curso: 13.2 * 40% = 5.28
         assertEquals(0, BigDecimal("5.28").compareTo(Calculadora.promedioCurso(curso(u))))
     }
 
     @Test
-    fun promedio10_4999_seTruncaYNoAprueba() {
-        // 50% con 10.499 y 50% con 10.5 -> 10.4995 exacto
+    fun promedio10_499_seTruncaYNoAprueba() {
+        // 50% con 10.49 y 50% con 10.5 -> 10.495 exacto
         val c = curso(
-            unidad(1, "50", eval(1, "100", "10.499")),
+            unidad(1, "50", eval(1, "100", "10.49")),
             unidad(2, "50", eval(2, "100", "10.5")),
         )
         val prom = Calculadora.promedioCurso(c)
-        assertEquals(0, BigDecimal("10.4995").compareTo(prom))
-        assertEquals("10.499", DecimalParser.formatearTruncado(prom))
+        assertEquals(0, BigDecimal("10.495").compareTo(prom))
+        assertEquals("10.49", DecimalParser.formatearTruncado(prom))
         assertFalse(Calculadora.aprueba(prom, mil("10.5")))
         assertEquals(Estado.DESAPROBADO, Calculadora.estadoCurso(c, mil("10.5")))
     }
@@ -54,7 +54,7 @@ class CalculadoraTest {
         assertEquals(0, BigDecimal("0.3").compareTo(Calculadora.pesoEfectivo(c.unidades[1], c.unidades[1].evaluaciones[1])))
         val r = Calculadora.notaNecesaria(c, 3, emptyMap(), mil("10.5"))
         assertTrue(r is ResultadoNecesario.Necesita)
-        assertEquals("11.000", (r as ResultadoNecesario.Necesita).valor.toPlainString())
+        assertEquals("11.00", (r as ResultadoNecesario.Necesita).valor.toPlainString())
     }
 
     @Test
@@ -111,8 +111,10 @@ class CalculadoraTest {
     fun parseoComaYPunto_yRechazoDe4Decimales() {
         assertEquals(10_500L, DecimalParser.aMilesimas("10,5"))
         assertEquals(10_500L, DecimalParser.aMilesimas("10.5"))
-        assertNull(DecimalParser.aMilesimas("10.5555"))
-        assertTrue(DecimalParser.parsearNota("10.5555") is DecimalParser.Resultado.Error)
+        assertNull(DecimalParser.aMilesimas("10.555"))
+        assertTrue(DecimalParser.parsearNota("10.555") is DecimalParser.Resultado.Error)
+        assertEquals(DecimalParser.Resultado.Error("Máximo 2 decimales"), DecimalParser.parsearNota("10,555"))
+        assertEquals(10_550L, DecimalParser.aMilesimas("10.55"))
         assertEquals(DecimalParser.Resultado.Ok(10_500L), DecimalParser.parsearNota("10,5"))
     }
 
@@ -120,13 +122,13 @@ class CalculadoraTest {
 
     @Test
     fun necesaria_seAjustaHaciaArriba() {
-        // U1 70% nota 10 -> 7; objetivo 30% -> (10.5 - 7)/0.3 = 11.6666... -> 11.667
+        // U1 70% nota 10 -> 7; objetivo 30% -> (10.5 - 7)/0.3 = 11.6666... -> 11.67
         val c = curso(
             unidad(1, "70", eval(1, "100", "10")),
             unidad(2, "30", eval(2, "100", null)),
         )
         val r = Calculadora.notaNecesaria(c, 2, emptyMap(), mil("10.5")) as ResultadoNecesario.Necesita
-        assertEquals("11.667", r.valor.toPlainString())
+        assertEquals("11.67", r.valor.toPlainString())
     }
 
     @Test
@@ -137,7 +139,7 @@ class CalculadoraTest {
             unidad(2, "50", eval(2, "100", null)),
         )
         val r = Calculadora.notaNecesaria(c, 2, mapOf(1L to mil("12")), mil("10.5")) as ResultadoNecesario.Necesita
-        assertEquals("9.000", r.valor.toPlainString())
+        assertEquals("9.00", r.valor.toPlainString())
         // Sin hipotética (=0): 10.5 / 0.5 = 21 -> imposible
         assertEquals(ResultadoNecesario.Imposible, Calculadora.notaNecesaria(c, 2, emptyMap(), mil("10.5")))
         assertEquals(Estado.EN_CURSO, Calculadora.estadoCurso(c, mil("10.5")))
@@ -152,7 +154,8 @@ class CalculadoraTest {
         assertEquals(DecimalParser.Resultado.Ok(20_000L), DecimalParser.parsearNota("20"))
         assertEquals(DecimalParser.Resultado.Ok(0L), DecimalParser.parsearNota("0"))
         assertEquals(12_000L, DecimalParser.aMilesimas("12."))
-        assertEquals("10.500", DecimalParser.formatear(10_500))
+        assertEquals("10.50", DecimalParser.formatear(10_500))
+        assertEquals("11.75", DecimalParser.formatear(11_750))
         assertEquals("10.5", DecimalParser.formatearCorto(10_500))
         assertEquals("30", DecimalParser.formatearCorto(30_000))
     }
