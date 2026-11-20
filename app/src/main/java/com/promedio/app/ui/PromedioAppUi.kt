@@ -61,7 +61,7 @@ fun PromedioAppUi() {
     val ajustes by vm.ajustes.collectAsStateWithLifecycle()
     val a = ajustes
 
-    PromedioTheme(tema = a?.tema ?: Tema.SISTEMA, colorDinamico = a?.colorDinamico ?: true) {
+    PromedioTheme(tema = a?.tema ?: Tema.SISTEMA) {
         when {
             a == null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
             a.notaAprobatoriaMil == null -> PrimerArranqueScreen(onGuardar = { vm.guardarNotaAprobatoria(it) })

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
@@ -23,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -36,7 +34,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -50,7 +47,6 @@ import com.promedio.app.ui.componentes.Tarjeta
 import com.promedio.app.ui.componentes.errorDecimal
 import com.promedio.app.ui.componentes.valorDecimal
 import com.promedio.app.ui.container
-import com.promedio.app.ui.theme.soportaColorDinamico
 
 /** 3.6 Historial de ciclos cerrados. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -167,25 +163,6 @@ fun AjustesScreen() {
                                 onClick = { vm.guardarTema(tema) },
                                 shape = SegmentedButtonDefaults.itemShape(index = i, count = opciones.size),
                             ) { Text(nombre) }
-                        }
-                    }
-                    if (soportaColorDinamico) {
-                        val dinamico = ajustes?.colorDinamico ?: true
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .toggleable(value = dinamico, role = Role.Switch) { vm.guardarColorDinamico(it) },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Colores de Material You", style = MaterialTheme.typography.bodyLarge)
-                                Text(
-                                    "Usa los colores de tu fondo de pantalla",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Switch(checked = dinamico, onCheckedChange = null)
                         }
                     }
                 }

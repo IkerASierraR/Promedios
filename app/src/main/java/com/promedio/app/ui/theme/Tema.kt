@@ -119,7 +119,7 @@ val EstiloNumero = TextStyle(fontFeatureSettings = "tnum")
 val soportaColorDinamico: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 @Composable
-fun PromedioTheme(tema: Tema, colorDinamico: Boolean = true, content: @Composable () -> Unit) {
+fun PromedioTheme(tema: Tema, content: @Composable () -> Unit) {
     val oscuro = when (tema) {
         Tema.CLARO -> false
         Tema.OSCURO -> true
@@ -127,7 +127,8 @@ fun PromedioTheme(tema: Tema, colorDinamico: Boolean = true, content: @Composabl
     }
     val context = LocalContext.current
     val esquema = when {
-        colorDinamico && soportaColorDinamico ->
+        // Material You siempre activo (Android 12+); en versiones anteriores, paleta índigo.
+        soportaColorDinamico ->
             if (oscuro) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         oscuro -> Oscuro
         else -> Claro
