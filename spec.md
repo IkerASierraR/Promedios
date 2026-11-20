@@ -1,7 +1,7 @@
 # spec.md — Calculadora de Promedio Académico (MVP)
 
 ## 1. Visión
-App Android personal, 100% local y gratuita, para registrar mis notas por ciclo, curso, unidad y evaluación, ver mi promedio exacto (3 decimales, sin redondeo) y saber cuánto necesito sacar en una evaluación pendiente para aprobar el curso.
+App Android personal, 100% local y gratuita, para registrar mis notas por ciclo, curso, unidad y evaluación, ver mi promedio exacto (2 decimales, sin redondeo) y saber cuánto necesito sacar en una evaluación pendiente para aprobar el curso.
 
 ## 2. Problema
 No sé qué nota tengo que sacar en las evaluaciones que faltan para aprobar un curso. Hacer el cálculo a mano con porcentajes anidados (unidad → evaluación) es lento y propenso a errores.
@@ -23,10 +23,10 @@ No sé qué nota tengo que sacar en las evaluaciones que faltan para aprobar un 
 ## 5. Reglas de negocio
 ### 5.1 Escala y precisión
 - **R1.** Escala de notas: 0.000 a 20.000.
-- **R2.** Notas, porcentajes y nota aprobatoria aceptan hasta **3 decimales**. Se admite coma o punto como separador (`10,5` = `10.5`).
+- **R2.** Notas, porcentajes y nota aprobatoria aceptan hasta **2 decimales**. Se admite coma o punto como separador (`10,5` = `10.5`).
 - **R3.** **Nunca se redondea.** Los cálculos internos son exactos (aritmética decimal, no `float`/`double`).
-- **R4.** Promedios mostrados: se **truncan** a 3 decimales (10.4999… se muestra 10.499).
-- **R5.** Nota necesaria mostrada: se ajusta **hacia arriba** a 3 decimales, para que sacar esa nota garantice aprobar.
+- **R4.** Promedios mostrados: se **truncan** a 2 decimales (10.499… se muestra 10.49).
+- **R5.** Nota necesaria mostrada: se ajusta **hacia arriba** a 2 decimales, para que sacar esa nota garantice aprobar.
 
 ### 5.2 Cálculo del promedio
 - **R6.** Promedio de unidad = Σ (nota × % evaluación / 100), solo con evaluaciones con nota.
@@ -49,7 +49,7 @@ No sé qué nota tengo que sacar en las evaluaciones que faltan para aprobar un 
 - **R16.** Mensajes simples:
   - Resultado > 20 → "Ya no alcanza aunque saques 20".
   - Resultado ≤ 0 → "Ya aprobaste aunque saques 0".
-  - En otro caso → "Necesitas X.XXX en [evaluación]".
+  - En otro caso → "Necesitas X.XX en [evaluación]".
 - **R17.** Si la evaluación objetivo tiene peso efectivo 0, no se calcula y se avisa.
 
 ### 5.5 Porcentajes
@@ -67,13 +67,13 @@ No sé qué nota tengo que sacar en las evaluaciones que faltan para aprobar un 
 ## 6. Alcance MVP
 ### Entra
 - CRUD de ciclos, cursos, unidades y evaluaciones.
-- Promedio por curso con 3 decimales sin redondeo.
+- Promedio por curso con 2 decimales sin redondeo.
 - Estado del curso (Aprobado / En curso / Desaprobado).
 - Calculadora "¿Cuánto necesito?" con notas hipotéticas.
 - Nota aprobatoria configurable y persistente.
 - Historial de ciclos pasados (cerrar ciclo / reactivar).
 - Advertencias de porcentajes que no suman 100.
-- Tema claro / oscuro.
+- Tema claro / oscuro con diseño Material You (colores del fondo de pantalla en Android 12+).
 
 ### No entra
 - Promedio de ciclo o acumulado / créditos.

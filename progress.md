@@ -27,6 +27,11 @@
 ## Registro de sesiones
 <!-- Agrega una entrada por sesión, la más reciente arriba -->
 
+### 2026-11-19 — Sesión 3 (2 decimales y Material You fijo)
+- **Hecho:** todas las notas, porcentajes, nota aprobatoria, promedios y nota necesaria pasan a **2 decimales** (entrada máx. 2 decimales, promedios truncados, nota necesaria hacia arriba). Se quitó el interruptor de Material You: el diseño queda siempre activo (paleta índigo en Android 8–11). Versión 1.1.
+- **Decisiones:** se sigue guardando en milésimas (sin migración de base de datos); un valor antiguo con 3 decimales se muestra truncado a 2.
+- **Pruebas:** 11/11 tests actualizados a 2 decimales; en emulador: "Máximo 2 decimales" con `10.555`, Cálculo II 9.39 → "Necesitas 3.97", Programación Web → "Necesitas 10.00". Sin crashes.
+
 ### 2026-11-19 — Sesión 2 (Material You)
 - **Hecho:** color dinámico Material You en toda la app (Android 12+, tomado del fondo de pantalla) con interruptor en Ajustes (activo por defecto); en Android 8–11 o con el interruptor apagado se usa la paleta índigo de `design.md`, ahora con todos los roles M3 definidos. Tarjetas tonales (`surfaceContainerLow`, sin sombra), selector de tema con botones segmentados, resultado "Necesitas…" en `primaryContainer`, ícono temático (monochrome, Android 13+) y tema de ventana día/noche.
 - **Decisiones:** los colores de estado (Aprobado/En curso/Desaprobado) y la advertencia se mantienen fijos para que su significado no cambie con el fondo.

@@ -32,9 +32,9 @@ AppContainer   Crea DB, repositorios y los entrega a los ViewModels
 ## 3. Precisión numérica
 - Notas y porcentajes se guardan como **`Long` en milésimas** (`10.5` → `10500`, `30%` → `30000`). Sin errores de coma flotante.
 - Los cálculos usan `BigDecimal` con escala suficiente (≥ 10) y se aplica:
-  - Promedios: `RoundingMode.DOWN` a 3 decimales (truncar).
-  - Nota necesaria: `RoundingMode.UP` (ceiling) a 3 decimales.
-- Utilidad `DecimalParser`: acepta `,` o `.`, máximo 3 decimales, rango validado.
+  - Promedios: `RoundingMode.DOWN` a 2 decimales (truncar).
+  - Nota necesaria: `RoundingMode.UP` (ceiling) a 2 decimales.
+- Utilidad `DecimalParser`: acepta `,` o `.`, máximo 2 decimales, rango validado.
 
 ## 4. Entidades (Room)
 ### Ciclo
@@ -110,7 +110,7 @@ Los formularios (crear/editar ciclo, curso, unidad, evaluación) son **bottom sh
 - Sin analítica, anuncios ni SDKs de terceros.
 - Datos solo en almacenamiento privado de la app.
 - `android:allowBackup` en `true` para que el respaldo propio de Android (si el usuario lo tiene activado) conserve los datos al cambiar de celular. Es decisión del sistema, no de la app.
-- Validación de entradas en todos los formularios (rango 0–20, % 0–100, máx. 3 decimales, nombres no vacíos).
+- Validación de entradas en todos los formularios (rango 0–20, % 0–100, máx. 2 decimales, nombres no vacíos).
 
 ## 8. Riesgos
 | Riesgo | Mitigación |

@@ -10,21 +10,21 @@ Orden pensado para trabajar con IA: primero la lógica (testeable), luego datos,
 - [ ] T0.5 Diseñar las pantallas en Stitch usando `design.md` y guardar capturas de referencia. *(Pendiente: herramienta externa; la UI se implementó directamente siguiendo `design.md`.)*
 
 ## Fase 1 — Dominio (núcleo del valor)
-- [x] T1.1 `DecimalParser`: texto ↔ milésimas, acepta `,` y `.`, máx. 3 decimales.
+- [x] T1.1 `DecimalParser`: texto ↔ milésimas, acepta `,` y `.`, máx. 2 decimales.
 - [x] T1.2 Modelos de dominio simples (`CursoCalc`, `UnidadCalc`, `EvalCalc`).
-- [x] T1.3 `promedioUnidad` y `promedioCurso` con BigDecimal, truncado a 3 decimales.
+- [x] T1.3 `promedioUnidad` y `promedioCurso` con BigDecimal, truncado a 2 decimales.
 - [x] T1.4 `estadoCurso` (Aprobado / En curso / Desaprobado).
-- [x] T1.5 `notaNecesaria` con hipotéticas y resultado ceiling a 3 decimales.
+- [x] T1.5 `notaNecesaria` con hipotéticas y resultado ceiling a 2 decimales.
 - [x] T1.6 `validarPorcentajes` (unidades y evaluaciones ≠ 100).
 - [x] T1.7 Tests JUnit — casos mínimos:
-  - [x] Unidad 1 (40%): Práctica 40% = 12, Examen 60% = 14 → promedio unidad 13.200.
-  - [x] Promedio que da 10.4999… se muestra 10.499 y **no** aprueba con 10.5.
-  - [x] Aprobatoria 10.5, todo calificado salvo un examen de peso efectivo 0.3, aporte actual 7.2 → necesita 11.000.
+  - [x] Unidad 1 (40%): Práctica 40% = 12, Examen 60% = 14 → promedio unidad 13.20.
+  - [x] Promedio que da 10.495 se muestra 10.49 y **no** aprueba con 10.5.
+  - [x] Aprobatoria 10.5, todo calificado salvo un examen de peso efectivo 0.3, aporte actual 7.2 → necesita 11.00.
   - [x] Necesaria > 20 → `Imposible`.
   - [x] Necesaria ≤ 0 → `YaAprobado`.
   - [x] Peso efectivo 0 → `PesoCero`.
   - [x] Porcentajes que suman 90 → advertencia, cálculo sin normalizar.
-  - [x] `10,5` y `10.5` se parsean igual; `10.5555` se rechaza.
+  - [x] `10,5` y `10.5` se parsean igual; `10.555` se rechaza.
 
 ## Fase 2 — Datos
 - [x] T2.1 Entidades Room (`Ciclo`, `Curso`, `Unidad`, `Evaluacion`) con FK en CASCADE.

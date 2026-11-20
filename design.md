@@ -2,7 +2,7 @@
 
 ## 1. Estilo visual
 - **Personalidad:** limpia, tranquila, de estudio. Los números son protagonistas.
-- **Sistema:** Material 3, móvil Android, vertical.
+- **Sistema:** Material 3 con **Material You** siempre activo (colores del fondo de pantalla en Android 12+; en versiones anteriores, la paleta índigo de abajo), móvil Android, vertical.
 - **Tipografía:** sans-serif (Roboto o Inter). Números con cifras tabulares para que los decimales se alineen.
   - Promedio grande: 40–48 sp, peso semibold.
   - Títulos: 20–22 sp. Texto: 14–16 sp.
@@ -19,12 +19,12 @@
 | Componente | Uso |
 |---|---|
 | `EstadoBadge` | Pastilla con ícono + texto del estado del curso |
-| `NotaChip` | Nota con 3 decimales; si está pendiente muestra "—" en gris |
+| `NotaChip` | Nota con 2 decimales; si está pendiente muestra "—" en gris |
 | `CursoCard` | Nombre del curso, promedio grande, `EstadoBadge` |
 | `UnidadCard` | Expandible: nombre, % del curso, promedio de unidad, lista de evaluaciones |
 | `EvaluacionRow` | Nombre, % de la unidad, `NotaChip`, toque para editar |
 | `AdvertenciaBanner` | "Los porcentajes suman 90%, no 100%" |
-| `CampoDecimal` | Campo numérico que acepta `,` o `.`, máx. 3 decimales, error en línea |
+| `CampoDecimal` | Campo numérico que acepta `,` o `.`, máx. 2 decimales, error en línea |
 | `BottomSheetForm` | Crear/editar ciclo, curso, unidad, evaluación |
 | `ResultadoNecesario` | Bloque grande con la nota necesaria o el mensaje especial |
 | `FAB` | Acción de agregar en Inicio y Detalle de curso |
@@ -45,7 +45,7 @@
   - Ciclo sin cursos: "Agrega tu primer curso".
 
 ### 3.3 Detalle de curso
-- **Encabezado:** nombre del curso, promedio grande (3 decimales), `EstadoBadge`, texto pequeño "Aprobatoria: 10.500".
+- **Encabezado:** nombre del curso, promedio grande (2 decimales), `EstadoBadge`, texto pequeño "Aprobatoria: 10.50".
 - **Banner:** `AdvertenciaBanner` si algún porcentaje no suma 100.
 - **Cuerpo:** lista de `UnidadCard` expandibles con sus `EvaluacionRow` y botón "Agregar evaluación" dentro de cada unidad.
 - **Acciones:** FAB "Agregar unidad"; botón destacado "¿Cuánto necesito?" (visible solo si hay evaluaciones pendientes).
@@ -55,7 +55,7 @@
 - **Paso 1:** elegir la evaluación objetivo (lista de pendientes agrupada por unidad).
 - **Paso 2:** las demás pendientes aparecen con `CampoDecimal` "Nota supuesta" (valor inicial 0).
 - **Resultado (`ResultadoNecesario`), se actualiza al escribir:**
-  - "Necesitas **12.350** en Examen final".
+  - "Necesitas **12.35** en Examen final".
   - "Ya no alcanza aunque saques 20" (rojo).
   - "Ya aprobaste aunque saques 0" (verde).
   - "Esta evaluación no tiene peso" (gris).
@@ -85,8 +85,8 @@
 ## 4. Prompts sugeridos para Stitch
 Usar uno por pantalla, adjuntando la sección correspondiente de este documento.
 
-- **Inicio:** "Pantalla móvil Android Material 3 en español, app de promedio académico. Encabezado con nombre del ciclo '2026-II'. Lista de tarjetas de curso: nombre del curso, promedio grande con 3 decimales (ej. 13.250) y una pastilla de estado con ícono y texto (Aprobado verde, En curso ámbar, Desaprobado rojo). Botón flotante 'Agregar curso'. Barra inferior: Inicio, Historial, Ajustes. Estilo limpio, azul índigo, fondo claro."
-- **Detalle de curso:** "Pantalla de detalle de curso. Arriba: nombre, promedio grande 3 decimales, pastilla de estado, texto pequeño 'Aprobatoria: 10.500'. Banner ámbar opcional de advertencia de porcentajes. Tarjetas expandibles por unidad (nombre, 30% del curso, promedio de unidad) con filas de evaluaciones (nombre, % de la unidad, nota o '—' si está pendiente). Botón destacado '¿Cuánto necesito?' y botón flotante 'Agregar unidad'."
-- **¿Cuánto necesito?:** "Bottom sheet en español. Selector de evaluación objetivo agrupado por unidad. Debajo, campos 'Nota supuesta' para las otras evaluaciones pendientes. Bloque de resultado grande: 'Necesitas 12.350 en Examen final'."
+- **Inicio:** "Pantalla móvil Android Material 3 en español, app de promedio académico. Encabezado con nombre del ciclo '2026-II'. Lista de tarjetas de curso: nombre del curso, promedio grande con 2 decimales (ej. 13.25) y una pastilla de estado con ícono y texto (Aprobado verde, En curso ámbar, Desaprobado rojo). Botón flotante 'Agregar curso'. Barra inferior: Inicio, Historial, Ajustes. Estilo limpio, azul índigo, fondo claro."
+- **Detalle de curso:** "Pantalla de detalle de curso. Arriba: nombre, promedio grande 2 decimales, pastilla de estado, texto pequeño 'Aprobatoria: 10.50'. Banner ámbar opcional de advertencia de porcentajes. Tarjetas expandibles por unidad (nombre, 30% del curso, promedio de unidad) con filas de evaluaciones (nombre, % de la unidad, nota o '—' si está pendiente). Botón destacado '¿Cuánto necesito?' y botón flotante 'Agregar unidad'."
+- **¿Cuánto necesito?:** "Bottom sheet en español. Selector de evaluación objetivo agrupado por unidad. Debajo, campos 'Nota supuesta' para las otras evaluaciones pendientes. Bloque de resultado grande: 'Necesitas 12.35 en Examen final'."
 - **Primer arranque:** "Pantalla de bienvenida simple: título, una línea de explicación, campo numérico 'Nota aprobatoria', botón 'Guardar y empezar'."
 - **Ajustes:** "Pantalla de ajustes Material 3: campo nota aprobatoria, selector de tema claro/oscuro/sistema, texto informativo de privacidad local."
