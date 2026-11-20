@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#78909C"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="640" height="300" rx="18" fill="#F7F8FC"/>
+
+  <!-- UI -->
+  <rect x="220" y="24" width="200" height="62" rx="14" fill="#3F51B5"/>
+  <text x="320" y="51" fill="#fff" font-size="16" font-weight="600" text-anchor="middle">ui/</text>
+  <text x="320" y="72" fill="#DDE1FF" font-size="13" text-anchor="middle">Compose + ViewModels</text>
+
+  <!-- domain -->
+  <rect x="40" y="128" width="200" height="62" rx="14" fill="#2E7D32"/>
+  <text x="140" y="155" fill="#fff" font-size="16" font-weight="600" text-anchor="middle">domain/</text>
+  <text x="140" y="176" fill="#C8E6C9" font-size="13" text-anchor="middle">Calculadora pura + tests</text>
+
+  <!-- repo -->
+  <rect x="400" y="128" width="200" height="62" rx="14" fill="#F9A825"/>
+  <text x="500" y="155" fill="#1A1B21" font-size="16" font-weight="600" text-anchor="middle">data/repo</text>
+  <text x="500" y="176" fill="#3E2C00" font-size="13" text-anchor="middle">Repositorios</text>
+
+  <!-- Room -->
+  <rect x="330" y="226" width="130" height="52" rx="26" fill="#455A64"/>
+  <text x="395" y="249" fill="#fff" font-size="14" font-weight="600" text-anchor="middle">Room</text>
+  <text x="395" y="267" fill="#CFD8DC" font-size="12" text-anchor="middle">SQLite</text>
+
+  <!-- DataStore -->
+  <rect x="480" y="226" width="130" height="52" rx="26" fill="#455A64"/>
+  <text x="545" y="249" fill="#fff" font-size="14" font-weight="600" text-anchor="middle">DataStore</text>
+  <text x="545" y="267" fill="#CFD8DC" font-size="12" text-anchor="middle">Ajustes</text>
+
+  <!-- arrows -->
+  <path d="M270 86 L180 126" stroke="#78909C" stroke-width="2" fill="none" marker-end="url(#a)"/>
+  <path d="M370 86 L460 126" stroke="#78909C" stroke-width="2" fill="none" marker-end="url(#a)"/>
+  <path d="M470 190 L410 224" stroke="#78909C" stroke-width="2" fill="none" marker-end="url(#a)"/>
+  <path d="M530 190 L540 224" stroke="#78909C" stroke-width="2" fill="none" marker-end="url(#a)"/>
+  <path d="M400 159 L242 159" stroke="#78909C" stroke-width="2" stroke-dasharray="6 5" fill="none" marker-end="url(#a)"/>
+  <text x="321" y="150" fill="#607D8B" font-size="12" text-anchor="middle">mapea a</text>
+</svg>

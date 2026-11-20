@@ -117,24 +117,9 @@ Si los porcentajes de una unidad o curso no suman 100%, la app te deja guardar, 
 
 ## 🏗️ Arquitectura
 
-```mermaid
-flowchart TB
-    UI["ui · Compose + ViewModels"]
-    DOM["domain · Calculadora pura"]
-    REPO["data/repo · Repositorios"]
-    DB[("Room · SQLite")]
-    DS[("DataStore · Ajustes")]
-    UI --> REPO
-    UI --> DOM
-    REPO --> DB
-    REPO --> DS
-
-    style UI fill:#3F51B5,color:#fff,stroke:#283593
-    style DOM fill:#2E7D32,color:#fff,stroke:#1B5E20
-    style REPO fill:#F9A825,color:#000,stroke:#F57F17
-    style DB fill:#455A64,color:#fff,stroke:#263238
-    style DS fill:#455A64,color:#fff,stroke:#263238
-```
+<div align="center">
+<img src="docs/arquitectura.svg" width="600" alt="Diagrama de arquitectura" />
+</div>
 
 | Capa | Tecnología |
 |---|---|
