@@ -35,8 +35,8 @@ object Calculadora {
 
     fun promedioCurso(curso: CursoCalc): BigDecimal = promedioCurso(curso.unidades)
 
-    /** Trunca a 3 decimales (R4). */
-    fun truncar(valor: BigDecimal): BigDecimal = valor.setScale(3, RoundingMode.DOWN)
+    /** Trunca a 2 decimales (R4). */
+    fun truncar(valor: BigDecimal): BigDecimal = valor.setScale(2, RoundingMode.DOWN)
 
     /** R11: comparación exacta. */
     fun aprueba(promedio: BigDecimal, aprobatoriaMil: Long): Boolean = promedio >= dec(aprobatoriaMil)
@@ -87,7 +87,7 @@ object Calculadora {
             faltante.signum() <= 0 -> ResultadoNecesario.YaAprobado
             faltante > VEINTE.multiply(peso) -> ResultadoNecesario.Imposible
             // Para valores positivos, UP == techo: sacar esa nota garantiza aprobar (R5).
-            else -> ResultadoNecesario.Necesita(faltante.divide(peso, 3, RoundingMode.UP))
+            else -> ResultadoNecesario.Necesita(faltante.divide(peso, 2, RoundingMode.UP))
         }
     }
 

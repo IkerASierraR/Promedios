@@ -28,7 +28,7 @@ data class CursoCalc(
 enum class Estado { APROBADO, EN_CURSO, DESAPROBADO }
 
 sealed interface ResultadoNecesario {
-    /** [valor] ya ajustado hacia arriba a 3 decimales (R5). */
+    /** [valor] ya ajustado hacia arriba a 2 decimales (R5). */
     data class Necesita(val valor: BigDecimal) : ResultadoNecesario
     data object YaAprobado : ResultadoNecesario
     data object Imposible : ResultadoNecesario

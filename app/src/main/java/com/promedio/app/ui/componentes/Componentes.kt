@@ -93,7 +93,7 @@ fun EstadoBadge(estado: Estado, modifier: Modifier = Modifier) {
     }
 }
 
-/** Nota con 3 decimales o "—" si está pendiente. */
+/** Nota con 2 decimales o "—" si está pendiente. */
 @Composable
 fun NotaChip(notaMil: Long?, modifier: Modifier = Modifier) {
     val pendiente = notaMil == null
@@ -135,7 +135,7 @@ fun AdvertenciaBanner(mensajes: List<String>, modifier: Modifier = Modifier) {
 }
 
 /**
- * Campo numérico que acepta "," o "." y máx. 3 decimales. Solo deja escribir dígitos y un separador.
+ * Campo numérico que acepta "," o "." y máx. 2 decimales. Solo deja escribir dígitos y un separador.
  */
 @Composable
 fun CampoDecimal(
