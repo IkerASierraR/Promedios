@@ -54,7 +54,7 @@ Elige una evaluación pendiente y la app te dice la nota exacta que necesitas pa
 <td width="50%" valign="top">
 
 ### 🔢 Promedio exacto
-Hasta **3 decimales y sin redondeo**: `10.4999…` se muestra `10.499` y **no** aprueba con `10.5`. Los cálculos usan `BigDecimal`, nunca `Double` ni `Float`.
+Con **2 decimales y sin redondeo**: `10.499…` se muestra `10.49` y **no** aprueba con `10.5`. Los cálculos usan `BigDecimal`, nunca `Double` ni `Float`.
 
 </td>
 </tr>
@@ -78,7 +78,7 @@ Ciclo → curso → unidad → evaluación, cada uno con su porcentaje. Puedes c
 <td valign="top">
 
 ### 🎨 Material You
-Toma los colores de tu fondo de pantalla (Android 12+), tiene modo claro, oscuro o del sistema y un ícono temático. Si lo prefieres, puedes volver a la paleta índigo clásica.
+Toma los colores de tu fondo de pantalla (Android 12+), tiene modo claro, oscuro o del sistema y un ícono temático. El diseño se mantiene siempre; en Android 8 a 11 usa la paleta índigo.
 
 </td>
 <td valign="top">
@@ -106,10 +106,10 @@ Nota necesaria       = (aprobatoria − aporte real − aporte supuesto) / peso 
 | Necesaria > 20 | 🟥 *Ya no alcanza aunque saques 20* |
 | Necesaria ≤ 0 | 🟩 *Ya aprobaste aunque saques 0* |
 | Peso efectivo = 0 | ⬜ *Esta evaluación no tiene peso* |
-| En otro caso | 🟦 *Necesitas **X.XXX** en [evaluación]*, redondeado **hacia arriba** para que esa nota te asegure aprobar |
+| En otro caso | 🟦 *Necesitas **X.XX** en [evaluación]*, redondeado **hacia arriba** para que esa nota te asegure aprobar |
 
 > **Ejemplo:** con aprobatoria `10.5`, un aporte actual de `7.2` y un examen pendiente con peso efectivo `0.3`:
-> `(10.5 − 7.2) / 0.3 =` **`11.000`**
+> `(10.5 − 7.2) / 0.3 =` **`11.00`**
 
 Si los porcentajes de una unidad o curso no suman 100%, la app te deja guardar, pero muestra una advertencia 🟨 y calcula con los valores tal cual, sin normalizarlos.
 
