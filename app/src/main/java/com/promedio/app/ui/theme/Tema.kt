@@ -2,24 +2,34 @@ package com.promedio.app.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import com.promedio.app.R
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.promedio.app.data.prefs.Tema
 
-/** Colores de estado (design.md §1). */
+/**
+ * Identidad "Cuaderno": tinta índigo sobre papel cálido, con un acento ámbar de resaltador.
+ * Los números siguen siendo los protagonistas (cifras tabulares, peso alto).
+ */
 @Immutable
 data class ColoresEstado(
     val aprobado: Color,
@@ -28,98 +38,158 @@ data class ColoresEstado(
     val advertenciaFondo: Color,
     val advertenciaTexto: Color,
     val pendiente: Color,
+    /** Acento "resaltador" para la acción ¿Cuánto necesito?. */
+    val resaltador: Color,
+    val sobreResaltador: Color,
+    /** Fondo del bloque protagonista (encabezado de curso). */
+    val tinta: Color,
+    val sobreTinta: Color,
 )
 
 private val EstadoClaro = ColoresEstado(
-    aprobado = Color(0xFF2E7D32),
-    enCurso = Color(0xFFF9A825),
-    desaprobado = Color(0xFFC62828),
-    advertenciaFondo = Color(0xFFFFF8E1),
-    advertenciaTexto = Color(0xFF6D4C00),
-    pendiente = Color(0xFF8A8D99),
+    aprobado = Color(0xFF1F8A5B),
+    enCurso = Color(0xFFD08A00),
+    desaprobado = Color(0xFFC8372D),
+    advertenciaFondo = Color(0xFFFFF1D6),
+    advertenciaTexto = Color(0xFF6B4500),
+    pendiente = Color(0xFF9A98A6),
+    resaltador = Color(0xFFFFC94D),
+    sobreResaltador = Color(0xFF2A1E00),
+    tinta = Color(0xFF26227A),
+    sobreTinta = Color(0xFFF4F1FF),
 )
 
 private val EstadoOscuro = ColoresEstado(
-    aprobado = Color(0xFF81C784),
-    enCurso = Color(0xFFFFD54F),
-    desaprobado = Color(0xFFEF9A9A),
-    advertenciaFondo = Color(0xFF3A3220),
-    advertenciaTexto = Color(0xFFFFE082),
-    pendiente = Color(0xFF8A8D99),
+    aprobado = Color(0xFF6BD6A2),
+    enCurso = Color(0xFFFFCB5C),
+    desaprobado = Color(0xFFFF8F84),
+    advertenciaFondo = Color(0xFF3A2E15),
+    advertenciaTexto = Color(0xFFFFD98A),
+    pendiente = Color(0xFF7D7B8C),
+    resaltador = Color(0xFFFFC94D),
+    sobreResaltador = Color(0xFF2A1E00),
+    tinta = Color(0xFF2E2A8C),
+    sobreTinta = Color(0xFFF4F1FF),
 )
 
 val LocalColoresEstado = staticCompositionLocalOf { EstadoClaro }
 
 private val Claro = lightColorScheme(
-    primary = Color(0xFF3F51B5),
+    primary = Color(0xFF3B36B8),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFDDE1FF),
-    onPrimaryContainer = Color(0xFF001257),
-    secondary = Color(0xFF5A5D72),
+    primaryContainer = Color(0xFFE3E0FF),
+    onPrimaryContainer = Color(0xFF14105E),
+    secondary = Color(0xFF5E5A73),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFDFE1F9),
-    onSecondaryContainer = Color(0xFF171B2C),
-    tertiary = Color(0xFF76546E),
-    tertiaryContainer = Color(0xFFFFD7F2),
-    surfaceVariant = Color(0xFFE2E1EC),
-    onSurfaceVariant = Color(0xFF45464F),
-    outline = Color(0xFF767680),
-    outlineVariant = Color(0xFFC6C5D0),
+    secondaryContainer = Color(0xFFE8E4F3),
+    onSecondaryContainer = Color(0xFF1C1A2B),
+    tertiary = Color(0xFF8A5A00),
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFFFDEA6),
+    onTertiaryContainer = Color(0xFF2B1A00),
+    surfaceVariant = Color(0xFFE7E3EC),
+    onSurfaceVariant = Color(0xFF5B5868),
+    outline = Color(0xFF8C8898),
+    outlineVariant = Color(0xFFE2DED6),
+    background = Color(0xFFF6F3EC),
+    onBackground = Color(0xFF1B1A22),
+    surface = Color(0xFFF6F3EC),
+    onSurface = Color(0xFF1B1A22),
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerHighest = Color(0xFFE6E7EF),
-    background = Color(0xFFF7F8FC),
-    onBackground = Color(0xFF1A1B21),
-    surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF1A1B21),
-    surfaceContainer = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFFFFFFF),
-    surfaceContainerHigh = Color(0xFFF0F1F8),
+    surfaceContainerLow = Color(0xFFFFFDF9),
+    surfaceContainer = Color(0xFFFFFDF9),
+    surfaceContainerHigh = Color(0xFFF0ECE4),
+    surfaceContainerHighest = Color(0xFFE9E5DC),
 )
 
 private val Oscuro = darkColorScheme(
-    primary = Color(0xFFB9C3FF),
-    onPrimary = Color(0xFF08218A),
-    primaryContainer = Color(0xFF2B3A97),
-    onPrimaryContainer = Color(0xFFDDE1FF),
-    secondary = Color(0xFFC3C5DD),
-    onSecondary = Color(0xFF2C2F42),
-    secondaryContainer = Color(0xFF424659),
-    onSecondaryContainer = Color(0xFFDFE1F9),
-    tertiary = Color(0xFFE5BAD8),
-    tertiaryContainer = Color(0xFF5D3C55),
-    surfaceVariant = Color(0xFF45464F),
-    onSurfaceVariant = Color(0xFFC6C5D0),
-    outline = Color(0xFF90909A),
-    outlineVariant = Color(0xFF45464F),
-    surfaceContainerLowest = Color(0xFF0D0E13),
-    surfaceContainerHighest = Color(0xFF33343C),
-    background = Color(0xFF121318),
-    onBackground = Color(0xFFE3E2E9),
-    surface = Color(0xFF1E1F26),
-    onSurface = Color(0xFFE3E2E9),
-    surfaceContainer = Color(0xFF1E1F26),
-    surfaceContainerLow = Color(0xFF1E1F26),
-    surfaceContainerHigh = Color(0xFF292A32),
+    primary = Color(0xFFC3BFFF),
+    onPrimary = Color(0xFF221D86),
+    primaryContainer = Color(0xFF34309E),
+    onPrimaryContainer = Color(0xFFE3E0FF),
+    secondary = Color(0xFFC9C4DC),
+    onSecondary = Color(0xFF312E41),
+    secondaryContainer = Color(0xFF2E2C3C),
+    onSecondaryContainer = Color(0xFFE8E4F3),
+    tertiary = Color(0xFFFFC94D),
+    onTertiary = Color(0xFF2A1E00),
+    tertiaryContainer = Color(0xFF5A3D00),
+    onTertiaryContainer = Color(0xFFFFDEA6),
+    surfaceVariant = Color(0xFF2E2C38),
+    onSurfaceVariant = Color(0xFFB7B3C4),
+    outline = Color(0xFF8C8898),
+    outlineVariant = Color(0xFF2F2D3A),
+    background = Color(0xFF13121A),
+    onBackground = Color(0xFFE7E4EE),
+    surface = Color(0xFF13121A),
+    onSurface = Color(0xFFE7E4EE),
+    surfaceContainerLowest = Color(0xFF0E0D14),
+    surfaceContainerLow = Color(0xFF1C1B25),
+    surfaceContainer = Color(0xFF1C1B25),
+    surfaceContainerHigh = Color(0xFF26242F),
+    surfaceContainerHighest = Color(0xFF302E3A),
+)
+
+/** Nunito (variable, incluida en res/font): redondeada e informal, pero limpia. Licencia OFL. */
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private fun nunito(peso: FontWeight) = Font(
+    R.font.nunito,
+    weight = peso,
+    variationSettings = FontVariation.Settings(FontVariation.weight(peso.weight)),
+)
+
+val Nunito = FontFamily(
+    nunito(FontWeight.Normal),
+    nunito(FontWeight.Medium),
+    nunito(FontWeight.SemiBold),
+    nunito(FontWeight.Bold),
+    nunito(FontWeight.ExtraBold),
 )
 
 private val Tipografia = Typography().let { base ->
+    fun TextStyle.n(peso: FontWeight? = null) = copy(fontFamily = Nunito, fontWeight = peso ?: fontWeight)
     base.copy(
-        titleLarge = base.titleLarge.copy(fontSize = 22.sp),
-        titleMedium = base.titleMedium.copy(fontSize = 20.sp),
-        bodyLarge = base.bodyLarge.copy(fontSize = 16.sp),
-        bodyMedium = base.bodyMedium.copy(fontSize = 14.sp),
+        displayLarge = base.displayLarge.n(FontWeight.Bold),
+        displayMedium = base.displayMedium.n(FontWeight.Bold),
+        displaySmall = base.displaySmall.n(FontWeight.ExtraBold),
+        headlineLarge = base.headlineLarge.n(FontWeight.ExtraBold),
+        headlineMedium = base.headlineMedium.n(FontWeight.ExtraBold),
+        headlineSmall = base.headlineSmall.n(FontWeight.ExtraBold),
+        titleLarge = base.titleLarge.copy(fontSize = 22.sp).n(FontWeight.ExtraBold),
+        titleMedium = base.titleMedium.copy(fontSize = 17.sp).n(FontWeight.Bold),
+        titleSmall = base.titleSmall.n(FontWeight.Bold),
+        bodyLarge = base.bodyLarge.copy(fontSize = 16.sp).n(FontWeight.Medium),
+        bodyMedium = base.bodyMedium.copy(fontSize = 14.sp).n(FontWeight.Medium),
+        bodySmall = base.bodySmall.n(FontWeight.Medium),
+        labelLarge = base.labelLarge.n(FontWeight.Bold),
+        labelMedium = base.labelMedium.n(FontWeight.SemiBold),
+        labelSmall = base.labelSmall.copy(letterSpacing = 1.2.sp).n(FontWeight.ExtraBold),
     )
 }
 
-/** Promedio grande con cifras tabulares (design.md). */
-val EstiloPromedio = TextStyle(fontSize = 44.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
-val EstiloNumero = TextStyle(fontFeatureSettings = "tnum")
+private val Formas = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(30.dp),
+)
+
+/** Promedio grande con cifras tabulares. */
+val EstiloPromedio = TextStyle(
+    fontFamily = Nunito,
+    fontSize = 40.sp,
+    fontWeight = FontWeight.ExtraBold,
+    fontFeatureSettings = "tnum",
+    letterSpacing = (-0.5).sp,
+)
+val EstiloNumero = TextStyle(fontFamily = Nunito, fontFeatureSettings = "tnum")
 
 /** Material You (colores del fondo de pantalla) disponible desde Android 12. */
 val soportaColorDinamico: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 @Composable
-fun PromedioTheme(tema: Tema, content: @Composable () -> Unit) {
+fun PromedioTheme(tema: Tema, colorDinamico: Boolean = false, content: @Composable () -> Unit) {
     val oscuro = when (tema) {
         Tema.CLARO -> false
         Tema.OSCURO -> true
@@ -127,16 +197,22 @@ fun PromedioTheme(tema: Tema, content: @Composable () -> Unit) {
     }
     val context = LocalContext.current
     val esquema = when {
-        // Material You siempre activo (Android 12+); en versiones anteriores, paleta índigo.
-        soportaColorDinamico ->
+        // La paleta propia es la predeterminada; el color del fondo de pantalla es opcional (Ajustes).
+        colorDinamico && soportaColorDinamico ->
             if (oscuro) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         oscuro -> Oscuro
         else -> Claro
     }
-    CompositionLocalProvider(LocalColoresEstado provides if (oscuro) EstadoOscuro else EstadoClaro) {
+    val estado = (if (oscuro) EstadoOscuro else EstadoClaro).let {
+        if (colorDinamico && soportaColorDinamico) {
+            it.copy(tinta = esquema.primaryContainer, sobreTinta = esquema.onPrimaryContainer)
+        } else it
+    }
+    CompositionLocalProvider(LocalColoresEstado provides estado) {
         MaterialTheme(
             colorScheme = esquema,
             typography = Tipografia,
+            shapes = Formas,
             content = content,
         )
     }

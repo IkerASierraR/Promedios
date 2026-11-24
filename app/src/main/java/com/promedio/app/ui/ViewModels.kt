@@ -48,6 +48,7 @@ class AjustesViewModel(private val c: AppContainer) : ViewModel() {
 
     fun guardarNotaAprobatoria(mil: Long) = viewModelScope.launch { c.settings.guardarNotaAprobatoria(mil) }
     fun guardarTema(tema: Tema) = viewModelScope.launch { c.settings.guardarTema(tema) }
+    fun guardarColorDinamico(activo: Boolean) = viewModelScope.launch { c.settings.guardarColorDinamico(activo) }
 
     companion object {
         fun factory(c: AppContainer): ViewModelProvider.Factory = viewModelFactory { initializer { AjustesViewModel(c) } }

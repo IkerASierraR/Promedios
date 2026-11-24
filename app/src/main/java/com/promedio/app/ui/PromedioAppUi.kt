@@ -6,13 +6,17 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,12 +51,12 @@ object Rutas {
     fun ciclo(id: Long) = "ciclo/$id"
 }
 
-private data class Pestana(val ruta: String, val titulo: String, val icono: ImageVector)
+private data class Pestana(val ruta: String, val titulo: String, val icono: ImageVector, val iconoActivo: ImageVector)
 
 private val PESTANAS = listOf(
-    Pestana(Rutas.INICIO, "Inicio", Icons.Filled.Home),
-    Pestana(Rutas.HISTORIAL, "Historial", Icons.Filled.DateRange),
-    Pestana(Rutas.AJUSTES, "Ajustes", Icons.Filled.Settings),
+    Pestana(Rutas.INICIO, "Inicio", Icons.Outlined.Home, Icons.Filled.Home),
+    Pestana(Rutas.HISTORIAL, "Historial", Icons.Outlined.History, Icons.Filled.History),
+    Pestana(Rutas.AJUSTES, "Ajustes", Icons.Outlined.Tune, Icons.Filled.Tune),
 )
 
 @Composable
@@ -61,7 +65,7 @@ fun PromedioAppUi() {
     val ajustes by vm.ajustes.collectAsStateWithLifecycle()
     val a = ajustes
 
-    PromedioTheme(tema = a?.tema ?: Tema.SISTEMA) {
+    PromedioTheme(tema = a?.tema ?: Tema.SISTEMA, colorDinamico = a?.colorDinamico ?: false) {
         when {
             a == null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
             a.notaAprobatoriaMil == null -> PrimerArranqueScreen(onGuardar = { vm.guardarNotaAprobatoria(it) })
@@ -81,7 +85,7 @@ private fun NavegacionPrincipal() {
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             if (mostrarBarra) {
-                NavigationBar {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
                     PESTANAS.forEach { p ->
                         val seleccionada = destino?.hierarchy?.any { it.route == p.ruta } == true
                         NavigationBarItem(
@@ -93,8 +97,13 @@ private fun NavegacionPrincipal() {
                                     restoreState = true
                                 }
                             },
-                            icon = { Icon(p.icono, contentDescription = null) },
+                            icon = { Icon(if (seleccionada) p.iconoActivo else p.icono, contentDescription = null) },
                             label = { Text(p.titulo) },
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                            ),
                         )
                     }
                 }
