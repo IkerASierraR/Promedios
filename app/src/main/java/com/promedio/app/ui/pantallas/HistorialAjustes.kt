@@ -13,7 +13,22 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.Colorize
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Grade
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Switch
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.promedio.app.ui.componentes.IconoCuadro
+import com.promedio.app.ui.theme.soportaColorDinamico
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -58,7 +73,7 @@ fun HistorialScreen(onAbrirCiclo: (Long) -> Unit) {
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Historial") },
+                title = { Text("Historial", style = MaterialTheme.typography.headlineSmall) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
@@ -67,22 +82,34 @@ fun HistorialScreen(onAbrirCiclo: (Long) -> Unit) {
             val lista = ciclos
             when {
                 lista == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                lista.isEmpty() -> EstadoVacio("Aún no tienes ciclos cerrados")
+                lista.isEmpty() -> EstadoVacio(
+                    "Aún no tienes ciclos cerrados",
+                    icono = Icons.Outlined.History,
+                    descripcion = "Cuando cierres un ciclo, aparecerá aquí.",
+                )
                 else -> LazyColumn(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(lista, key = { it.ciclo.id }) { item ->
                         Tarjeta(onClick = { onAbrirCiclo(item.ciclo.id) }) {
-                            Column(Modifier.padding(16.dp)) {
-                                Text(item.ciclo.nombre, style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    when (item.cantidadCursos) {
-                                        1 -> "1 curso"
-                                        else -> "${item.cantidadCursos} cursos"
-                                    },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                IconoCuadro(Icons.Outlined.Archive)
+                                Spacer(Modifier.width(14.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.ciclo.nombre, style = MaterialTheme.typography.titleMedium)
+                                    Text(
+                                        when (item.cantidadCursos) {
+                                            1 -> "1 curso"
+                                            else -> "${item.cantidadCursos} cursos"
+                                        },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Icon(
+                                    Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }
@@ -112,7 +139,7 @@ fun AjustesScreen() {
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Ajustes") },
+                title = { Text("Ajustes", style = MaterialTheme.typography.headlineSmall) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
@@ -126,13 +153,14 @@ fun AjustesScreen() {
         ) {
             Tarjeta {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Nota aprobatoria", style = MaterialTheme.typography.titleMedium)
+                    TituloSeccion(Icons.Outlined.Grade, "Nota aprobatoria")
                     val t = texto ?: ""
                     val valor = valorDecimal(t, DecimalParser::parsearNota)
                     CampoDecimal(
                         valor = t,
                         onCambio = { texto = it; guardado = false },
                         etiqueta = "Nota aprobatoria",
+                        icono = Icons.Outlined.Grade,
                         error = errorDecimal(t, DecimalParser::parsearNota),
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -153,23 +181,46 @@ fun AjustesScreen() {
 
             Tarjeta {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Apariencia", style = MaterialTheme.typography.titleMedium)
+                    TituloSeccion(Icons.Outlined.Palette, "Apariencia")
                     val actual = ajustes?.tema ?: Tema.SISTEMA
-                    val opciones = listOf(Tema.CLARO to "Claro", Tema.OSCURO to "Oscuro", Tema.SISTEMA to "Sistema")
+                    val opciones = listOf(
+                        Triple(Tema.CLARO, "Claro", Icons.Outlined.LightMode),
+                        Triple(Tema.OSCURO, "Oscuro", Icons.Outlined.DarkMode),
+                        Triple(Tema.SISTEMA, "Sistema", Icons.Outlined.PhoneAndroid),
+                    )
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        opciones.forEachIndexed { i, (tema, nombre) ->
+                        opciones.forEachIndexed { i, (tema, nombre, icono) ->
                             SegmentedButton(
                                 selected = actual == tema,
                                 onClick = { vm.guardarTema(tema) },
                                 shape = SegmentedButtonDefaults.itemShape(index = i, count = opciones.size),
+                                icon = { Icon(icono, null, modifier = Modifier.padding(end = 0.dp)) },
                             ) { Text(nombre) }
+                        }
+                    }
+                    if (soportaColorDinamico) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Colorize, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("Colores del fondo de pantalla", style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    "Usa Material You en lugar de la paleta de la app",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Switch(
+                                checked = ajustes?.colorDinamico == true,
+                                onCheckedChange = { vm.guardarColorDinamico(it) },
+                            )
                         }
                     }
                 }
             }
 
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
-                Icon(Icons.Filled.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
                     "Tus datos solo se guardan en este celular.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -178,5 +229,14 @@ fun AjustesScreen() {
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun TituloSeccion(icono: ImageVector, texto: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconoCuadro(icono, tamano = 36.dp)
+        Spacer(Modifier.width(12.dp))
+        Text(texto, style = MaterialTheme.typography.titleMedium)
     }
 }

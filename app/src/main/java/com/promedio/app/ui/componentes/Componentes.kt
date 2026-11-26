@@ -1,25 +1,36 @@
 package com.promedio.app.ui.componentes
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.HourglassTop
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -40,13 +51,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.promedio.app.domain.DecimalParser
 import com.promedio.app.domain.Estado
 import com.promedio.app.ui.theme.EstiloNumero
@@ -54,7 +73,14 @@ import com.promedio.app.ui.theme.EstiloPromedio
 import com.promedio.app.ui.theme.LocalColoresEstado
 import java.math.BigDecimal
 
-val FormaTarjeta = RoundedCornerShape(16.dp)
+val FormaTarjeta = RoundedCornerShape(24.dp)
+val FormaCampo = RoundedCornerShape(16.dp)
+
+private val NOTA_MAX = BigDecimal(20)
+
+/** Fracción 0..1 de una nota sobre 20. */
+fun fraccion(valor: BigDecimal): Float =
+    (valor.toFloat() / NOTA_MAX.toFloat()).coerceIn(0f, 1f)
 
 @Composable
 fun colorEstado(estado: Estado): Color {
@@ -72,48 +98,149 @@ fun textoEstado(estado: Estado) = when (estado) {
     Estado.DESAPROBADO -> "Desaprobado"
 }
 
+fun iconoEstado(estado: Estado): ImageVector = when (estado) {
+    Estado.APROBADO -> Icons.Filled.CheckCircle
+    Estado.EN_CURSO -> Icons.Filled.HourglassTop
+    Estado.DESAPROBADO -> Icons.Filled.Cancel
+}
+
 /** Pastilla con ícono + texto: el estado nunca se comunica solo por color. */
 @Composable
-fun EstadoBadge(estado: Estado, modifier: Modifier = Modifier) {
-    val color = colorEstado(estado)
-    val icono = when (estado) {
-        Estado.APROBADO -> Icons.Filled.CheckCircle
-        Estado.EN_CURSO -> Icons.Filled.Refresh
-        Estado.DESAPROBADO -> Icons.Filled.Close
-    }
+fun EstadoBadge(estado: Estado, modifier: Modifier = Modifier, color: Color = colorEstado(estado), fondo: Color = color.copy(alpha = 0.14f)) {
     Row(
         modifier = modifier
-            .background(color.copy(alpha = 0.15f), RoundedCornerShape(50))
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .background(fondo, CircleShape)
+            .padding(start = 8.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icono, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(4.dp))
+        Icon(iconoEstado(estado), contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
         Text(textoEstado(estado), color = color, style = MaterialTheme.typography.labelLarge)
     }
 }
 
-/** Nota con 2 decimales o "—" si está pendiente. */
+/** Nota con 2 decimales en una pastilla tonal, o "—" si está pendiente. */
 @Composable
 fun NotaChip(notaMil: Long?, modifier: Modifier = Modifier) {
     val pendiente = notaMil == null
+    val esquema = MaterialTheme.colorScheme
+    Box(
+        modifier
+            .background(
+                if (pendiente) esquema.surfaceContainerHigh else esquema.primaryContainer,
+                RoundedCornerShape(12.dp),
+            )
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = notaMil?.let { DecimalParser.formatear(it) } ?: "—",
+            style = MaterialTheme.typography.titleMedium.merge(EstiloNumero),
+            fontWeight = FontWeight.Bold,
+            color = if (pendiente) LocalColoresEstado.current.pendiente else esquema.onPrimaryContainer,
+        )
+    }
+}
+
+@Composable
+fun PromedioGrande(valor: BigDecimal, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurface) {
     Text(
-        text = notaMil?.let { DecimalParser.formatear(it) } ?: "—",
-        style = MaterialTheme.typography.titleMedium.merge(EstiloNumero),
-        fontWeight = FontWeight.Medium,
-        color = if (pendiente) LocalColoresEstado.current.pendiente else MaterialTheme.colorScheme.onSurface,
+        DecimalParser.formatearTruncado(valor),
+        style = EstiloPromedio,
+        color = color,
         modifier = modifier,
     )
 }
 
+/** Anillo de progreso (nota / 20) con el promedio al centro. */
 @Composable
-fun PromedioGrande(valor: BigDecimal, modifier: Modifier = Modifier) {
-    Text(
-        DecimalParser.formatearTruncado(valor),
-        style = EstiloPromedio,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier,
-    )
+fun AnilloPromedio(
+    promedio: BigDecimal,
+    estado: Estado,
+    modifier: Modifier = Modifier,
+    tamano: Dp = 64.dp,
+    grosor: Dp = 6.dp,
+) {
+    val color = colorEstado(estado)
+    val pista = MaterialTheme.colorScheme.surfaceContainerHighest
+    val progreso by animateFloatAsState(fraccion(promedio), tween(700), label = "anillo")
+    Box(modifier.size(tamano), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(tamano)) {
+            val g = grosor.toPx()
+            val arco = Size(size.width - g, size.height - g)
+            val origen = Offset(g / 2, g / 2)
+            drawArc(pista, -90f, 360f, false, origen, arco, style = Stroke(g))
+            drawArc(color, -90f, 360f * progreso, false, origen, arco, style = Stroke(g, cap = StrokeCap.Round))
+        }
+        Text(
+            DecimalParser.formatearTruncado(promedio),
+            style = EstiloNumero.copy(fontSize = (tamano.value * 0.22f).sp, fontWeight = FontWeight.ExtraBold),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+/**
+ * Regla de 0 a 20 con el promedio rellenado y una marca en la nota aprobatoria.
+ */
+@Composable
+fun ReglaAprobatoria(
+    promedio: BigDecimal,
+    aprobatoriaMil: Long,
+    colorRelleno: Color,
+    colorPista: Color,
+    colorMarca: Color,
+    modifier: Modifier = Modifier,
+) {
+    val progreso by animateFloatAsState(fraccion(promedio), tween(700), label = "regla")
+    val marca = (aprobatoriaMil / DecimalParser.NOTA_MAX_MIL.toFloat()).coerceIn(0f, 1f)
+    BoxWithConstraints(modifier.fillMaxWidth().height(14.dp)) {
+        Box(
+            Modifier
+                .align(Alignment.CenterStart)
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(CircleShape)
+                .background(colorPista),
+        )
+        Box(
+            Modifier
+                .align(Alignment.CenterStart)
+                .fillMaxWidth(progreso)
+                .height(8.dp)
+                .clip(CircleShape)
+                .background(colorRelleno),
+        )
+        Box(
+            Modifier
+                .offset(x = maxWidth * marca - 1.5.dp)
+                .width(3.dp)
+                .height(14.dp)
+                .clip(CircleShape)
+                .background(colorMarca),
+        )
+    }
+}
+
+/** Cuadro tonal con un ícono (reemplaza a los emojis). */
+@Composable
+fun IconoCuadro(
+    icono: ImageVector,
+    modifier: Modifier = Modifier,
+    fondo: Color = MaterialTheme.colorScheme.primaryContainer,
+    color: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    tamano: Dp = 44.dp,
+    forma: RoundedCornerShape = RoundedCornerShape(14.dp),
+) {
+    Box(modifier.size(tamano).background(fondo, forma), contentAlignment = Alignment.Center) {
+        Icon(icono, contentDescription = null, tint = color, modifier = Modifier.size(tamano * 0.5f))
+    }
+}
+
+/** Rótulo en versalitas para encabezar secciones. */
+@Composable
+fun Rotulo(texto: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    Text(texto.uppercase(), style = MaterialTheme.typography.labelSmall, color = color, modifier = modifier)
 }
 
 @Composable
@@ -123,12 +250,13 @@ fun AdvertenciaBanner(mensajes: List<String>, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(c.advertenciaFondo, FormaTarjeta)
-            .padding(12.dp),
+            .background(c.advertenciaFondo, RoundedCornerShape(18.dp))
+            .padding(14.dp),
+        verticalAlignment = Alignment.Top,
     ) {
-        Icon(Icons.Filled.Warning, contentDescription = "Advertencia", tint = c.advertenciaTexto)
-        Spacer(Modifier.width(8.dp))
-        Column {
+        Icon(Icons.Rounded.ErrorOutline, contentDescription = "Advertencia", tint = c.advertenciaTexto)
+        Spacer(Modifier.width(10.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             mensajes.forEach { Text(it, color = c.advertenciaTexto, style = MaterialTheme.typography.bodyMedium) }
         }
     }
@@ -147,6 +275,7 @@ fun CampoDecimal(
     sufijo: String? = null,
     placeholder: String? = null,
     imeAction: ImeAction = ImeAction.Next,
+    icono: ImageVector? = null,
 ) {
     OutlinedTextField(
         value = valor,
@@ -157,9 +286,11 @@ fun CampoDecimal(
         label = { Text(etiqueta) },
         placeholder = placeholder?.let { { Text(it) } },
         suffix = sufijo?.let { { Text(it) } },
+        leadingIcon = icono?.let { { Icon(it, contentDescription = null) } },
         isError = error != null,
         supportingText = error?.let { { Text(it) } },
         singleLine = true,
+        shape = FormaCampo,
         textStyle = EstiloNumero,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction),
         modifier = modifier.fillMaxWidth(),
@@ -173,14 +304,17 @@ fun CampoTexto(
     etiqueta: String,
     modifier: Modifier = Modifier,
     error: String? = null,
+    icono: ImageVector? = null,
 ) {
     OutlinedTextField(
         value = valor,
         onValueChange = { if (it.length <= 60) onCambio(it) },
         label = { Text(etiqueta) },
+        leadingIcon = icono?.let { { Icon(it, contentDescription = null) } },
         isError = error != null,
         supportingText = error?.let { { Text(it) } },
         singleLine = true,
+        shape = FormaCampo,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
         modifier = modifier.fillMaxWidth(),
     )
@@ -191,11 +325,13 @@ fun DialogoConfirmar(
     titulo: String,
     mensaje: String,
     textoConfirmar: String = "Eliminar",
+    icono: ImageVector = Icons.Outlined.DeleteOutline,
     onConfirmar: () -> Unit,
     onCancelar: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onCancelar,
+        icon = { Icon(icono, contentDescription = null) },
         title = { Text(titulo) },
         text = { Text(mensaje) },
         confirmButton = {
@@ -218,27 +354,51 @@ fun BottomSheetForm(
     onGuardar: () -> Unit,
     onCerrar: () -> Unit,
     onEliminar: (() -> Unit)? = null,
+    icono: ImageVector? = null,
+    subtitulo: String? = null,
     contenido: @Composable () -> Unit,
 ) {
     var confirmar by remember { mutableStateOf(false) }
     ModalBottomSheet(
         onDismissRequest = onCerrar,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 20.dp)
                 .padding(bottom = 16.dp)
                 .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(titulo, style = MaterialTheme.typography.titleLarge)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (icono != null) {
+                    IconoCuadro(icono)
+                    Spacer(Modifier.width(14.dp))
+                }
+                Column {
+                    Text(titulo, style = MaterialTheme.typography.titleLarge)
+                    if (subtitulo != null) {
+                        Text(
+                            subtitulo,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
             contenido()
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 if (onEliminar != null) {
                     TextButton(onClick = { confirmar = true }) {
+                        Icon(Icons.Outlined.DeleteOutline, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
                         Text("Eliminar", color = MaterialTheme.colorScheme.error)
                     }
                 }
@@ -260,55 +420,77 @@ fun BottomSheetForm(
 
 @Composable
 fun Tarjeta(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, contenido: @Composable () -> Unit) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .let { if (onClick != null) it.clickable(onClick = onClick) else it },
-        shape = FormaTarjeta,
-        // Material You: tarjetas tonales (sin sombra), toman el tono del esquema de color.
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-    ) { contenido() }
-}
-
-@Composable
-fun CursoCard(nombre: String, promedio: BigDecimal, estado: Estado, onClick: () -> Unit) {
-    Tarjeta(onClick = onClick) {
-        Column(Modifier.padding(16.dp)) {
-            Text(
-                nombre,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                PromedioGrande(promedio)
-                EstadoBadge(estado)
-            }
+    val colores = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    val borde = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    val elevacion = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    if (onClick != null) {
+        Card(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = FormaTarjeta, colors = colores, border = borde, elevation = elevacion) {
+            contenido()
+        }
+    } else {
+        Card(modifier = modifier.fillMaxWidth(), shape = FormaTarjeta, colors = colores, border = borde, elevation = elevacion) {
+            contenido()
         }
     }
 }
 
 @Composable
-fun EstadoVacio(titulo: String, modifier: Modifier = Modifier, accion: (@Composable () -> Unit)? = null) {
+fun CursoCard(nombre: String, promedio: BigDecimal, estado: Estado, onClick: () -> Unit) {
+    Tarjeta(onClick = onClick) {
+        Row(
+            Modifier.padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AnilloPromedio(promedio, estado, tamano = 68.dp)
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    nombre,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                EstadoBadge(estado)
+            }
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+fun EstadoVacio(
+    titulo: String,
+    modifier: Modifier = Modifier,
+    icono: ImageVector = Icons.AutoMirrored.Outlined.MenuBook,
+    descripcion: String? = null,
+    accion: (@Composable () -> Unit)? = null,
+) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(32.dp),
+            .padding(horizontal = 32.dp, vertical = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("📚", style = MaterialTheme.typography.displayMedium)
+        IconoCuadro(icono, tamano = 88.dp, forma = RoundedCornerShape(28.dp))
         Text(
             titulo,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 8.dp),
         )
+        if (descripcion != null) {
+            Text(
+                descripcion,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
         accion?.invoke()
     }
 }
