@@ -11,6 +11,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.AddCircleOutline
+import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Restore
+import androidx.compose.material.icons.outlined.School
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import com.promedio.app.domain.Estado
+import com.promedio.app.ui.componentes.Rotulo
+import com.promedio.app.ui.componentes.colorEstado
+import com.promedio.app.ui.componentes.iconoEstado
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -42,6 +55,12 @@ import com.promedio.app.ui.componentes.CursoCard
 import com.promedio.app.ui.componentes.DialogoConfirmar
 import com.promedio.app.ui.componentes.EstadoVacio
 import com.promedio.app.ui.container
+import com.promedio.app.ui.theme.EstiloNumero
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 
 /**
  * 3.2 Inicio (cicloId = null, ciclo activo, editable) y
@@ -70,7 +89,15 @@ fun CicloScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(ciclo?.nombre ?: if (esInicio) "Inicio" else "Ciclo") },
+                title = {
+                    Column {
+                        Rotulo(if (esInicio) "Ciclo actual" else "Ciclo cerrado")
+                        Text(
+                            ciclo?.nombre ?: if (esInicio) "Inicio" else "Ciclo",
+                            style = MaterialTheme.typography.headlineSmall,
+                        )
+                    }
+                },
                 navigationIcon = {
                     if (onVolver != null) {
                         IconButton(onClick = onVolver) {
@@ -83,20 +110,20 @@ fun CicloScreen(
                         IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Menú") }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                             if (esInicio) {
-                                DropdownMenuItem(text = { Text("Editar ciclo") }, onClick = {
+                                DropdownMenuItem(text = { Text("Editar ciclo") }, leadingIcon = { Icon(Icons.Outlined.EditNote, null) }, onClick = {
                                     menu = false; formCiclo = FormCiclo(ciclo)
                                 })
-                                DropdownMenuItem(text = { Text("Nuevo ciclo") }, onClick = {
+                                DropdownMenuItem(text = { Text("Nuevo ciclo") }, leadingIcon = { Icon(Icons.Outlined.AddCircleOutline, null) }, onClick = {
                                     menu = false; formCiclo = FormCiclo(null)
                                 })
-                                DropdownMenuItem(text = { Text("Cerrar ciclo") }, onClick = {
+                                DropdownMenuItem(text = { Text("Cerrar ciclo") }, leadingIcon = { Icon(Icons.Outlined.Archive, null) }, onClick = {
                                     menu = false; confirmarCerrar = true
                                 })
                             } else {
-                                DropdownMenuItem(text = { Text("Reactivar ciclo") }, onClick = {
+                                DropdownMenuItem(text = { Text("Reactivar ciclo") }, leadingIcon = { Icon(Icons.Outlined.Restore, null) }, onClick = {
                                     menu = false; vm.reactivarCiclo(ciclo); onVolver?.invoke()
                                 })
-                                DropdownMenuItem(text = { Text("Editar ciclo") }, onClick = {
+                                DropdownMenuItem(text = { Text("Editar ciclo") }, leadingIcon = { Icon(Icons.Outlined.EditNote, null) }, onClick = {
                                     menu = false; formCiclo = FormCiclo(ciclo)
                                 })
                             }
@@ -112,6 +139,8 @@ fun CicloScreen(
                     onClick = { formCurso = true },
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                     text = { Text("Agregar curso") },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                 )
             }
         },
@@ -121,16 +150,21 @@ fun CicloScreen(
                 ui.cargando -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 ciclo == null -> EstadoVacio(
                     if (esInicio) "Crea tu primer ciclo" else "Este ciclo ya no existe",
+                    icono = Icons.Outlined.School,
+                    descripcion = if (esInicio) "Un ciclo agrupa los cursos de tu semestre." else null,
                 ) {
                     if (esInicio) Button(onClick = { formCiclo = FormCiclo(null) }) { Text("Crear ciclo") }
                 }
                 ui.cursos.isEmpty() -> EstadoVacio(
                     if (soloLectura) "Este ciclo no tiene cursos" else "Agrega tu primer curso",
+                    icono = Icons.Outlined.AutoStories,
+                    descripcion = if (soloLectura) null else "Luego le sumas unidades y evaluaciones.",
                 )
                 else -> LazyColumn(
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    item { ResumenCiclo(ui.cursos.map { it.estado }) }
                     items(ui.cursos, key = { it.curso.id }) { r ->
                         CursoCard(r.curso.nombre, r.promedio, r.estado) { onAbrirCurso(r.curso.id) }
                     }
@@ -143,6 +177,7 @@ fun CicloScreen(
         var nombre by remember(f) { mutableStateOf(f.ciclo?.nombre ?: "") }
         BottomSheetForm(
             titulo = if (f.ciclo == null) "Nuevo ciclo" else "Editar ciclo",
+            icono = Icons.Outlined.School,
             puedeGuardar = nombre.isNotBlank(),
             onGuardar = {
                 if (f.ciclo == null) vm.crearCiclo(nombre) else vm.renombrarCiclo(f.ciclo, nombre)
@@ -172,6 +207,7 @@ fun CicloScreen(
         var nombre by remember { mutableStateOf("") }
         BottomSheetForm(
             titulo = "Nuevo curso",
+            icono = Icons.Outlined.AutoStories,
             puedeGuardar = nombre.isNotBlank(),
             onGuardar = { vm.crearCurso(ciclo.id, nombre); formCurso = false },
             onCerrar = { formCurso = false },
@@ -185,6 +221,7 @@ fun CicloScreen(
             titulo = "¿Cerrar ciclo?",
             mensaje = "\"${ciclo.nombre}\" pasará al historial. Podrás reactivarlo cuando quieras.",
             textoConfirmar = "Cerrar ciclo",
+            icono = Icons.Outlined.Archive,
             onConfirmar = { vm.cerrarCiclo(ciclo); confirmarCerrar = false },
             onCancelar = { confirmarCerrar = false },
         )
@@ -192,3 +229,44 @@ fun CicloScreen(
 }
 
 private data class FormCiclo(val ciclo: Ciclo?)
+
+/** Fila de contadores por estado (Aprobado · En curso · Desaprobado). */
+@Composable
+private fun ResumenCiclo(estados: List<Estado>) {
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Estado.entries.forEach { e ->
+            val n = estados.count { it == e }
+            val color = colorEstado(e)
+            Row(
+                Modifier
+                    .weight(1f)
+                    .background(color.copy(alpha = 0.12f), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(iconoEstado(e), null, tint = color, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Column {
+                    Text(
+                        n.toString(),
+                        style = MaterialTheme.typography.titleLarge.merge(EstiloNumero).copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        when (e) {
+                            Estado.APROBADO -> "Aprob."
+                            Estado.EN_CURSO -> "En curso"
+                            Estado.DESAPROBADO -> "Desaprob."
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
