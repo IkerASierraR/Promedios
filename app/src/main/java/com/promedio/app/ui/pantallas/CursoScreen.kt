@@ -1,6 +1,8 @@
 package com.promedio.app.ui.pantallas
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,18 +12,28 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.automirrored.outlined.Assignment
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Grade
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Percent
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -43,8 +55,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.promedio.app.data.db.Curso
@@ -54,6 +69,7 @@ import com.promedio.app.data.db.UnidadConEvaluaciones
 import com.promedio.app.data.repo.aCalc
 import com.promedio.app.domain.Calculadora
 import com.promedio.app.domain.DecimalParser
+import com.promedio.app.domain.Estado
 import com.promedio.app.ui.CursoViewModel
 import com.promedio.app.ui.componentes.AdvertenciaBanner
 import com.promedio.app.ui.componentes.BottomSheetForm
@@ -63,17 +79,27 @@ import com.promedio.app.ui.componentes.EstadoBadge
 import com.promedio.app.ui.componentes.EstadoVacio
 import com.promedio.app.ui.componentes.NotaChip
 import com.promedio.app.ui.componentes.PromedioGrande
+import com.promedio.app.ui.componentes.ReglaAprobatoria
+import com.promedio.app.ui.componentes.Rotulo
 import com.promedio.app.ui.componentes.Tarjeta
 import com.promedio.app.ui.componentes.errorDecimal
 import com.promedio.app.ui.componentes.valorDecimal
 import com.promedio.app.ui.container
 import com.promedio.app.ui.theme.EstiloNumero
 import com.promedio.app.ui.theme.LocalColoresEstado
+import java.math.BigDecimal
 
 private sealed interface Form {
     data class CursoF(val curso: Curso) : Form
     data class UnidadF(val unidad: Unidad?) : Form
     data class EvalF(val unidadId: Long, val eval: Evaluacion?) : Form
+}
+
+/** Nombre automático para una unidad nueva: "Unidad N" (N = siguiente número libre). */
+internal fun siguienteNombreUnidad(nombres: List<String>): String {
+    val patron = Regex("""(?i)^\s*unidad\s+(\d+)\s*$""")
+    val mayor = nombres.mapNotNull { patron.find(it)?.groupValues?.get(1)?.toIntOrNull() }.maxOrNull() ?: 0
+    return "Unidad ${maxOf(nombres.size, mayor) + 1}"
 }
 
 /** 3.3 Detalle de curso. */
@@ -92,14 +118,21 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(ui.curso?.nombre ?: "", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = {
+                    Text(
+                        ui.curso?.nombre ?: "",
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") }
                 },
                 actions = {
                     val curso = ui.curso
                     if (curso != null && !ui.soloLectura) {
-                        IconButton(onClick = { form = Form.CursoF(curso) }) { Icon(Icons.Filled.Edit, "Editar curso") }
+                        IconButton(onClick = { form = Form.CursoF(curso) }) { Icon(Icons.Outlined.Edit, "Editar curso") }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -111,6 +144,8 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
                     onClick = { form = Form.UnidadF(null) },
                     icon = { Icon(Icons.Filled.Add, null) },
                     text = { Text("Agregar unidad") },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                 )
             }
         },
@@ -121,40 +156,35 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
                 return@Box
             }
             LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 104.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            PromedioGrande(ui.promedio)
-                            Spacer(Modifier.width(12.dp))
-                            EstadoBadge(ui.estado)
-                        }
-                        Text(
-                            "Aprobatoria: ${DecimalParser.formatear(ui.aprobatoriaMil)}",
-                            style = MaterialTheme.typography.bodyMedium.merge(EstiloNumero),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        if (ui.soloLectura) {
-                            Text(
-                                "Ciclo cerrado · solo lectura",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    EncabezadoCurso(ui.promedio, ui.estado, ui.aprobatoriaMil, ui.soloLectura)
+                }
+                if (ui.tienePendientes) {
+                    item { BotonNecesito { necesito = true } }
                 }
                 if (ui.advertencias.isNotEmpty()) item { AdvertenciaBanner(ui.advertencias) }
-                if (ui.tienePendientes) {
+                if (ui.unidades.isEmpty()) {
                     item {
-                        Button(onClick = { necesito = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text("¿Cuánto necesito?")
+                        EstadoVacio(
+                            "Sin unidades todavía",
+                            icono = Icons.Outlined.Layers,
+                            descripcion = "Agrega la primera unidad: solo necesitas su porcentaje.",
+                        )
+                    }
+                } else {
+                    item {
+                        val suma = ui.unidades.sumOf { it.unidad.porcentajeMil }
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 8.dp, start = 4.dp, end = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Rotulo("Unidades · ${ui.unidades.size}", Modifier.weight(1f))
+                            Rotulo("${DecimalParser.formatearCorto(suma)}% del curso")
                         }
                     }
-                }
-                if (ui.unidades.isEmpty()) {
-                    item { EstadoVacio("Agrega la primera unidad y su porcentaje") }
                 }
                 items(ui.unidades, key = { it.unidad.id }) { u ->
                     UnidadCard(
@@ -181,6 +211,7 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
         )
         is Form.UnidadF -> if (curso != null) FormUnidad(
             unidad = f.unidad,
+            nombreSugerido = siguienteNombreUnidad(ui.unidades.map { it.unidad.nombre }),
             onGuardar = { nombre, pct -> vm.guardarUnidad(curso.id, f.unidad, nombre, pct); form = null },
             onEliminar = f.unidad?.let { u -> { vm.eliminarUnidad(u); form = null } },
             onCerrar = { form = null },
@@ -199,6 +230,66 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
     }
 }
 
+/** Bloque protagonista: promedio grande sobre tinta y regla 0–20 con la marca aprobatoria. */
+@Composable
+private fun EncabezadoCurso(promedio: BigDecimal, estado: Estado, aprobatoriaMil: Long, soloLectura: Boolean) {
+    val c = LocalColoresEstado.current
+    val tinta = c.sobreTinta
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(c.tinta, RoundedCornerShape(28.dp))
+            .padding(horizontal = 20.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Rotulo("Promedio del curso", Modifier.weight(1f), color = tinta.copy(alpha = 0.72f))
+            EstadoBadge(estado, color = tinta, fondo = tinta.copy(alpha = 0.14f))
+        }
+        PromedioGrande(promedio, color = tinta)
+        ReglaAprobatoria(
+            promedio = promedio,
+            aprobatoriaMil = aprobatoriaMil,
+            colorRelleno = c.resaltador,
+            colorPista = tinta.copy(alpha = 0.18f),
+            colorMarca = tinta,
+        )
+        Row(Modifier.fillMaxWidth()) {
+            Text("0", style = MaterialTheme.typography.labelMedium.merge(EstiloNumero), color = tinta.copy(alpha = 0.6f))
+            Spacer(Modifier.weight(1f))
+            Text(
+                "Aprobatoria ${DecimalParser.formatear(aprobatoriaMil)}",
+                style = MaterialTheme.typography.labelMedium.merge(EstiloNumero),
+                color = tinta.copy(alpha = 0.85f),
+            )
+            Spacer(Modifier.weight(1f))
+            Text("20", style = MaterialTheme.typography.labelMedium.merge(EstiloNumero), color = tinta.copy(alpha = 0.6f))
+        }
+        if (soloLectura) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Lock, null, tint = tinta.copy(alpha = 0.7f), modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Ciclo cerrado · solo lectura", style = MaterialTheme.typography.bodySmall, color = tinta.copy(alpha = 0.7f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun BotonNecesito(onClick: () -> Unit) {
+    val c = LocalColoresEstado.current
+    Button(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().height(56.dp),
+        shape = RoundedCornerShape(18.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = c.resaltador, contentColor = c.sobreResaltador),
+    ) {
+        Icon(Icons.Filled.Calculate, null)
+        Spacer(Modifier.width(10.dp))
+        Text("¿Cuánto necesito?", style = MaterialTheme.typography.titleMedium)
+    }
+}
+
 /** UnidadCard expandible con sus EvaluacionRow. */
 @Composable
 private fun UnidadCard(
@@ -210,63 +301,90 @@ private fun UnidadCard(
     onEditarEval: (Evaluacion) -> Unit,
 ) {
     var expandida by rememberSaveable(u.unidad.id) { mutableStateOf(true) }
+    val giro by animateFloatAsState(if (expandida) 180f else 0f, label = "giro")
     val promedio = Calculadora.promedioUnidad(u.evaluaciones.map { it.aCalc() })
+    val esquema = MaterialTheme.colorScheme
     Tarjeta {
         Column {
             Row(
                 Modifier
                     .fillMaxWidth()
                     .clickable { expandida = !expandida }
-                    .padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+                    .padding(start = 14.dp, end = 4.dp, top = 14.dp, bottom = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // Nota (promedio) de la unidad como sello.
+                Box(
+                    Modifier.size(56.dp).background(esquema.primaryContainer, RoundedCornerShape(16.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        DecimalParser.formatearTruncado(promedio),
+                        style = EstiloNumero.copy(fontSize = 15.sp, fontWeight = FontWeight.ExtraBold),
+                        color = esquema.onPrimaryContainer,
+                        maxLines = 1,
+                    )
+                }
+                Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(u.unidad.nombre, style = MaterialTheme.typography.titleMedium)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            "${DecimalParser.formatearCorto(u.unidad.porcentajeMil)}% del curso · Promedio ${DecimalParser.formatearTruncado(promedio)}",
-                            style = MaterialTheme.typography.bodyMedium.merge(EstiloNumero),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            u.unidad.nombre,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
                         )
                         if (advertencia) {
-                            Spacer(Modifier.width(4.dp))
+                            Spacer(Modifier.width(6.dp))
                             Icon(
-                                Icons.Filled.Warning, "Porcentajes no suman 100",
+                                Icons.Rounded.ErrorOutline, "Porcentajes no suman 100",
                                 tint = LocalColoresEstado.current.advertenciaTexto,
-                                modifier = Modifier.padding(start = 2.dp),
+                                modifier = Modifier.size(18.dp),
                             )
                         }
                     }
+                    Text(
+                        "${DecimalParser.formatearCorto(u.unidad.porcentajeMil)}% del curso · " +
+                            if (u.evaluaciones.size == 1) "1 evaluación" else "${u.evaluaciones.size} evaluaciones",
+                        style = MaterialTheme.typography.bodyMedium.merge(EstiloNumero),
+                        color = esquema.onSurfaceVariant,
+                    )
                 }
                 if (!soloLectura) {
-                    IconButton(onClick = onEditarUnidad) { Icon(Icons.Filled.Edit, "Editar unidad") }
+                    IconButton(onClick = onEditarUnidad) {
+                        Icon(Icons.Outlined.Edit, "Editar unidad", tint = esquema.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                    }
                 }
                 Icon(
-                    if (expandida) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    Icons.Filled.ExpandMore,
                     contentDescription = if (expandida) "Contraer" else "Expandir",
-                    modifier = Modifier.padding(end = 8.dp),
+                    tint = esquema.onSurfaceVariant,
+                    modifier = Modifier.padding(end = 8.dp).rotate(giro),
                 )
             }
             AnimatedVisibility(expandida) {
                 Column {
                     u.evaluaciones.forEach { e ->
-                        HorizontalDivider()
+                        HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = esquema.outlineVariant)
                         EvaluacionRow(e, enabled = !soloLectura) { onEditarEval(e) }
                     }
                     if (u.evaluaciones.isEmpty()) {
-                        HorizontalDivider()
+                        HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = esquema.outlineVariant)
                         Text(
                             "Sin evaluaciones",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = esquema.onSurfaceVariant,
                             modifier = Modifier.padding(16.dp),
                         )
                     }
                     if (!soloLectura) {
-                        HorizontalDivider()
-                        TextButton(onClick = onAgregarEval, modifier = Modifier.padding(horizontal = 8.dp)) {
-                            Icon(Icons.Filled.Add, null)
-                            Spacer(Modifier.width(4.dp))
+                        TextButton(
+                            onClick = onAgregarEval,
+                            modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 6.dp),
+                        ) {
+                            Icon(Icons.Filled.Add, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
                             Text("Agregar evaluación")
                         }
                     }
@@ -285,11 +403,18 @@ private fun EvaluacionRow(e: Evaluacion, enabled: Boolean, onClick: () -> Unit) 
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Icon(
+            Icons.AutoMirrored.Outlined.Assignment,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(e.nombre, style = MaterialTheme.typography.bodyLarge)
             Text(
                 "${DecimalParser.formatearCorto(e.porcentajeMil)}% de la unidad",
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.merge(EstiloNumero),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -304,6 +429,7 @@ private fun FormCurso(curso: Curso, onGuardar: (String) -> Unit, onEliminar: () 
     var nombre by remember { mutableStateOf(curso.nombre) }
     BottomSheetForm(
         titulo = "Editar curso",
+        icono = Icons.Outlined.EditNote,
         puedeGuardar = nombre.isNotBlank(),
         onGuardar = { onGuardar(nombre) },
         onCerrar = onCerrar,
@@ -313,28 +439,38 @@ private fun FormCurso(curso: Curso, onGuardar: (String) -> Unit, onEliminar: () 
     }
 }
 
+/**
+ * Unidad nueva: solo se pide el porcentaje; el nombre se asigna solo ("Unidad N").
+ * Al editar se puede cambiar el nombre y el porcentaje.
+ */
 @Composable
 private fun FormUnidad(
     unidad: Unidad?,
+    nombreSugerido: String,
     onGuardar: (String, Long) -> Unit,
     onEliminar: (() -> Unit)?,
     onCerrar: () -> Unit,
 ) {
-    var nombre by remember { mutableStateOf(unidad?.nombre ?: "") }
+    val nueva = unidad == null
+    var nombre by remember { mutableStateOf(unidad?.nombre ?: nombreSugerido) }
     var pct by remember { mutableStateOf(unidad?.porcentajeMil?.let { DecimalParser.formatearCorto(it) } ?: "") }
     val pctMil = valorDecimal(pct, DecimalParser::parsearPorcentaje)
     BottomSheetForm(
-        titulo = if (unidad == null) "Nueva unidad" else "Editar unidad",
+        titulo = if (nueva) nombreSugerido else "Editar unidad",
+        subtitulo = if (nueva) "Nueva unidad · indica cuánto pesa en el curso" else null,
+        icono = Icons.Outlined.Layers,
         puedeGuardar = nombre.isNotBlank() && pctMil != null,
-        onGuardar = { pctMil?.let { onGuardar(nombre, it) } },
+        onGuardar = { pctMil?.let { onGuardar(if (nueva) nombreSugerido else nombre, it) } },
         onCerrar = onCerrar,
         onEliminar = onEliminar,
     ) {
-        CampoTexto(nombre, { nombre = it }, "Nombre (ej. Unidad 1)")
+        if (!nueva) CampoTexto(nombre, { nombre = it }, "Nombre de la unidad")
         CampoDecimal(
             pct, { pct = it }, "% sobre el curso",
             sufijo = "%",
+            icono = Icons.Outlined.Percent,
             error = errorDecimal(pct, DecimalParser::parsearPorcentaje),
+            imeAction = if (nueva) androidx.compose.ui.text.input.ImeAction.Done else androidx.compose.ui.text.input.ImeAction.Next,
         )
     }
 }
@@ -353,6 +489,7 @@ private fun FormEvaluacion(
     val notaValida = nota.isBlank() || valorDecimal(nota, DecimalParser::parsearNota) != null
     BottomSheetForm(
         titulo = if (eval == null) "Nueva evaluación" else "Editar evaluación",
+        icono = Icons.AutoMirrored.Outlined.Assignment,
         puedeGuardar = nombre.isNotBlank() && pctMil != null && notaValida,
         onGuardar = {
             if (pctMil != null) {
@@ -366,11 +503,13 @@ private fun FormEvaluacion(
         CampoDecimal(
             pct, { pct = it }, "% sobre la unidad",
             sufijo = "%",
+            icono = Icons.Outlined.Percent,
             error = errorDecimal(pct, DecimalParser::parsearPorcentaje),
         )
         CampoDecimal(
             nota, { nota = it }, "Nota (vacío = pendiente)",
             placeholder = "—",
+            icono = Icons.Outlined.Grade,
             error = errorDecimal(nota, DecimalParser::parsearNota),
         )
     }
