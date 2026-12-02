@@ -1,8 +1,10 @@
 # design.md — Diseño UI (para Google Stitch)
 
 ## 1. Estilo visual
-- **Personalidad:** limpia, tranquila, de estudio. Los números son protagonistas.
-- **Sistema:** Material 3 con **Material You** siempre activo (colores del fondo de pantalla en Android 12+; en versiones anteriores, la paleta índigo de abajo), móvil Android, vertical.
+- **Personalidad:** limpia, tranquila, de estudio. Los números son protagonistas. Identidad "Cuaderno": tinta índigo sobre papel cálido con un acento ámbar de resaltador.
+- **Íconos:** solo íconos de Material Symbols (sin emojis).
+- **Sistema:** Material 3 con paleta propia; los colores del fondo de pantalla (Material You, Android 12+) son opcionales desde Ajustes. Móvil Android, vertical.
+- **Tipografía de la app:** Nunito (incluida en `res/font`, licencia OFL en `docs/fonts/`), redondeada e informal; números con cifras tabulares.
 - **Tipografía:** sans-serif (Roboto o Inter). Números con cifras tabulares para que los decimales se alineen.
   - Promedio grande: 40–48 sp, peso semibold.
   - Títulos: 20–22 sp. Texto: 14–16 sp.
@@ -64,7 +66,7 @@
 ### 3.5 Formularios (bottom sheets)
 - **Ciclo:** nombre.
 - **Curso:** nombre.
-- **Unidad:** nombre, % sobre el curso.
+- **Unidad:** al crear solo se pide el % sobre el curso; el nombre se asigna solo ("Unidad 1", "Unidad 2"…). Al editar se puede cambiar nombre y %.
 - **Evaluación:** nombre, % sobre la unidad, nota (opcional; vacío = pendiente).
 - **Acciones:** Guardar · Cancelar · Eliminar (solo al editar, con confirmación "Se borrará también todo lo que contiene").
 
