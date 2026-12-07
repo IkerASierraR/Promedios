@@ -164,8 +164,13 @@ class CursoViewModel(private val c: AppContainer, cursoId: Long) : ViewModel() {
 
     fun eliminarCurso(curso: Curso) = viewModelScope.launch { c.academic.eliminarCurso(curso) }
 
-    fun guardarUnidad(cursoId: Long, existente: Unidad?, nombre: String, pctMil: Long) =
-        viewModelScope.launch { c.academic.guardarUnidad(cursoId, existente, nombre, pctMil) }
+    fun guardarUnidad(
+        cursoId: Long,
+        existente: Unidad?,
+        nombre: String,
+        pctMil: Long,
+        plantilla: List<Evaluacion> = emptyList(),
+    ) = viewModelScope.launch { c.academic.guardarUnidad(cursoId, existente, nombre, pctMil, plantilla) }
 
     fun eliminarUnidad(u: Unidad) = viewModelScope.launch { c.academic.eliminarUnidad(u) }
 

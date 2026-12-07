@@ -1,5 +1,6 @@
 package com.promedio.app.data.repo
 
+import androidx.room.withTransaction
 import com.promedio.app.data.db.AppDatabase
 import com.promedio.app.data.db.Ciclo
 import com.promedio.app.data.db.CicloConConteo
@@ -13,7 +14,7 @@ import com.promedio.app.domain.EvalCalc
 import com.promedio.app.domain.UnidadCalc
 import kotlinx.coroutines.flow.Flow
 
-class AcademicRepository(db: AppDatabase) {
+class AcademicRepository(private val db: AppDatabase) {
     private val ciclos = db.cicloDao()
     private val cursos = db.cursoDao()
     private val unidades = db.unidadDao()
@@ -41,12 +42,30 @@ class AcademicRepository(db: AppDatabase) {
     suspend fun eliminarCurso(curso: Curso) = cursos.eliminar(curso)
 
     // --- Unidades ---
-    suspend fun guardarUnidad(cursoId: Long, existente: Unidad?, nombre: String, porcentajeMil: Long) {
+    /**
+     * Crea o actualiza una unidad. Al crear, [plantilla] (opcional) son evaluaciones de otra unidad
+     * cuyo nombre y % interno se copian a la nueva, sin notas (quedan pendientes).
+     */
+    suspend fun guardarUnidad(
+        cursoId: Long,
+        existente: Unidad?,
+        nombre: String,
+        porcentajeMil: Long,
+        plantilla: List<Evaluacion> = emptyList(),
+    ) {
         if (existente == null) {
-            unidades.insertar(
-                Unidad(cursoId = cursoId, nombre = nombre.trim(), porcentajeMil = porcentajeMil,
-                    orden = unidades.siguienteOrden(cursoId))
-            )
+            db.withTransaction {
+                val unidadId = unidades.insertar(
+                    Unidad(cursoId = cursoId, nombre = nombre.trim(), porcentajeMil = porcentajeMil,
+                        orden = unidades.siguienteOrden(cursoId))
+                )
+                plantilla.sortedWith(compareBy({ it.orden }, { it.id })).forEachIndexed { i, e ->
+                    evaluaciones.insertar(
+                        Evaluacion(unidadId = unidadId, nombre = e.nombre, porcentajeMil = e.porcentajeMil,
+                            notaMil = null, orden = i)
+                    )
+                }
+            }
         } else {
             unidades.actualizar(existente.copy(nombre = nombre.trim(), porcentajeMil = porcentajeMil))
         }

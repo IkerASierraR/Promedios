@@ -66,7 +66,7 @@
 ### 3.5 Formularios (bottom sheets)
 - **Ciclo:** nombre.
 - **Curso:** nombre.
-- **Unidad:** al crear solo se pide el % sobre el curso; el nombre se asigna solo ("Unidad 1", "Unidad 2"…). Al editar se puede cambiar nombre y %.
+- **Unidad:** al crear solo se pide el % sobre el curso; el nombre se asigna solo ("Unidad 1", "Unidad 2"…). Opción "Mismas evaluaciones que [unidad anterior]": copia nombres y % internos de sus evaluaciones, sin notas. Al editar se puede cambiar nombre y %.
 - **Evaluación:** nombre, % sobre la unidad, nota (opcional; vacío = pendiente).
 - **Acciones:** Guardar · Cancelar · Eliminar (solo al editar, con confirmación "Se borrará también todo lo que contiene").
 

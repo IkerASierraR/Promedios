@@ -32,6 +32,11 @@ import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Percent
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material3.Checkbox
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -212,7 +217,12 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
         is Form.UnidadF -> if (curso != null) FormUnidad(
             unidad = f.unidad,
             nombreSugerido = siguienteNombreUnidad(ui.unidades.map { it.unidad.nombre }),
-            onGuardar = { nombre, pct -> vm.guardarUnidad(curso.id, f.unidad, nombre, pct); form = null },
+            // La unidad más reciente que tenga evaluaciones sirve de plantilla.
+            plantilla = if (f.unidad == null) ui.unidades.lastOrNull { it.evaluaciones.isNotEmpty() } else null,
+            onGuardar = { nombre, pct, copia ->
+                vm.guardarUnidad(curso.id, f.unidad, nombre, pct, copia)
+                form = null
+            },
             onEliminar = f.unidad?.let { u -> { vm.eliminarUnidad(u); form = null } },
             onCerrar = { form = null },
         )
@@ -447,20 +457,27 @@ private fun FormCurso(curso: Curso, onGuardar: (String) -> Unit, onEliminar: () 
 private fun FormUnidad(
     unidad: Unidad?,
     nombreSugerido: String,
-    onGuardar: (String, Long) -> Unit,
+    plantilla: UnidadConEvaluaciones?,
+    onGuardar: (String, Long, List<Evaluacion>) -> Unit,
     onEliminar: (() -> Unit)?,
     onCerrar: () -> Unit,
 ) {
     val nueva = unidad == null
     var nombre by remember { mutableStateOf(unidad?.nombre ?: nombreSugerido) }
     var pct by remember { mutableStateOf(unidad?.porcentajeMil?.let { DecimalParser.formatearCorto(it) } ?: "") }
+    var copiar by remember { mutableStateOf(false) }
     val pctMil = valorDecimal(pct, DecimalParser::parsearPorcentaje)
     BottomSheetForm(
         titulo = if (nueva) nombreSugerido else "Editar unidad",
         subtitulo = if (nueva) "Nueva unidad · indica cuánto pesa en el curso" else null,
         icono = Icons.Outlined.Layers,
         puedeGuardar = nombre.isNotBlank() && pctMil != null,
-        onGuardar = { pctMil?.let { onGuardar(if (nueva) nombreSugerido else nombre, it) } },
+        onGuardar = {
+            pctMil?.let {
+                val copia = if (nueva && copiar && plantilla != null) plantilla.evaluaciones else emptyList()
+                onGuardar(if (nueva) nombreSugerido else nombre, it, copia)
+            }
+        },
         onCerrar = onCerrar,
         onEliminar = onEliminar,
     ) {
@@ -472,6 +489,49 @@ private fun FormUnidad(
             error = errorDecimal(pct, DecimalParser::parsearPorcentaje),
             imeAction = if (nueva) androidx.compose.ui.text.input.ImeAction.Done else androidx.compose.ui.text.input.ImeAction.Next,
         )
+        if (nueva && plantilla != null) {
+            OpcionCopiarEvaluaciones(plantilla, copiar) { copiar = it }
+        }
+    }
+}
+
+/**
+ * Opción para crear la unidad con las mismas evaluaciones (nombre y % interno) que [plantilla].
+ * Las notas no se copian: quedan pendientes.
+ */
+@Composable
+private fun OpcionCopiarEvaluaciones(plantilla: UnidadConEvaluaciones, marcada: Boolean, onCambio: (Boolean) -> Unit) {
+    val esquema = MaterialTheme.colorScheme
+    val evals = plantilla.evaluaciones.sortedWith(compareBy({ it.orden }, { it.id }))
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (marcada) esquema.primaryContainer else esquema.surfaceContainerHigh)
+            .toggleable(value = marcada, role = Role.Checkbox, onValueChange = onCambio)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            Icons.Outlined.ContentCopy, null,
+            tint = if (marcada) esquema.onPrimaryContainer else esquema.onSurfaceVariant,
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                "Mismas evaluaciones que ${plantilla.unidad.nombre}",
+                style = MaterialTheme.typography.titleSmall,
+                color = if (marcada) esquema.onPrimaryContainer else esquema.onSurface,
+            )
+            Text(
+                evals.joinToString(" · ") { "${it.nombre} ${DecimalParser.formatearCorto(it.porcentajeMil)}%" },
+                style = MaterialTheme.typography.bodySmall.merge(EstiloNumero),
+                color = if (marcada) esquema.onPrimaryContainer else esquema.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Checkbox(checked = marcada, onCheckedChange = null)
     }
 }
 
