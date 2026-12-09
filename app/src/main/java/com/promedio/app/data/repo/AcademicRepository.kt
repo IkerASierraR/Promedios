@@ -11,8 +11,14 @@ import com.promedio.app.data.db.Unidad
 import com.promedio.app.data.db.UnidadConEvaluaciones
 import com.promedio.app.domain.CursoCalc
 import com.promedio.app.domain.EvalCalc
+import com.promedio.app.domain.EvalLeida
 import com.promedio.app.domain.UnidadCalc
 import kotlinx.coroutines.flow.Flow
+
+/** Unidad ya revisada por el usuario, lista para guardar. */
+data class UnidadImportada(val nombre: String, val porcentajeMil: Long, val evaluaciones: List<EvalLeida>)
+
+fun String.mismoNombre(otro: String): Boolean = trim().equals(otro.trim(), ignoreCase = true)
 
 class AcademicRepository(private val db: AppDatabase) {
     private val ciclos = db.cicloDao()
@@ -70,6 +76,33 @@ class AcademicRepository(private val db: AppDatabase) {
             unidades.actualizar(existente.copy(nombre = nombre.trim(), porcentajeMil = porcentajeMil))
         }
     }
+
+    /**
+     * Guarda las unidades leídas de una foto. Si el curso ya tiene una unidad con el mismo nombre,
+     * se actualiza su peso y se reemplazan sus evaluaciones, para no duplicarla.
+     */
+    suspend fun importarUnidades(cursoId: Long, existentes: List<UnidadConEvaluaciones>, nuevas: List<UnidadImportada>) =
+        db.withTransaction {
+            nuevas.forEach { n ->
+                val previa = existentes.find { it.unidad.nombre.mismoNombre(n.nombre) }
+                val unidadId = if (previa != null) {
+                    unidades.actualizar(previa.unidad.copy(porcentajeMil = n.porcentajeMil))
+                    previa.evaluaciones.forEach { evaluaciones.eliminar(it) }
+                    previa.unidad.id
+                } else {
+                    unidades.insertar(
+                        Unidad(cursoId = cursoId, nombre = n.nombre.trim(), porcentajeMil = n.porcentajeMil,
+                            orden = unidades.siguienteOrden(cursoId))
+                    )
+                }
+                n.evaluaciones.forEachIndexed { i, e ->
+                    evaluaciones.insertar(
+                        Evaluacion(unidadId = unidadId, nombre = e.nombre.trim(), porcentajeMil = e.porcentajeMil,
+                            notaMil = e.notaMil, orden = i)
+                    )
+                }
+            }
+        }
 
     suspend fun eliminarUnidad(unidad: Unidad) = unidades.eliminar(unidad)
 
