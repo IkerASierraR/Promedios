@@ -97,7 +97,7 @@ Para firmar el release, crea `keystore.properties` en la raíz con `storeFile`, 
 | Precisión | Notas y porcentajes como `Long` en milésimas + `BigDecimal` |
 | Pruebas | JUnit 4 |
 
-Más detalle en [`spec.md`](spec.md), [`design.md`](design.md), [`plan.md`](plan.md) y [`tasks.md`](tasks.md).
+Más detalle en [`spec.md`](spec.md), [`design.md`](design.md), [`PLAN.md`](PLAN.md) y [`tasks.md`](tasks.md).
 
 <div align="center">
 <br/>
