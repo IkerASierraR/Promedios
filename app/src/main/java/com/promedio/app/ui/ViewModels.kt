@@ -1,5 +1,7 @@
 package com.promedio.app.ui
 
+import android.net.Uri
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
@@ -18,14 +20,18 @@ import com.promedio.app.data.db.Unidad
 import com.promedio.app.data.db.UnidadConEvaluaciones
 import com.promedio.app.data.prefs.Ajustes
 import com.promedio.app.data.prefs.Tema
+import com.promedio.app.data.repo.UnidadImportada
 import com.promedio.app.data.repo.aCalc
 import com.promedio.app.data.repo.unidadesOrdenadas
 import com.promedio.app.domain.Calculadora
 import com.promedio.app.domain.CursoCalc
 import com.promedio.app.domain.Estado
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -127,6 +133,13 @@ data class CursoUiState(
     val tienePendientes: Boolean = false,
 )
 
+sealed interface FotoEstado {
+    data object Nada : FotoEstado
+    data object Leyendo : FotoEstado
+    data class Fallo(val mensaje: String) : FotoEstado
+    data class Revisar(val borrador: BorradorFoto) : FotoEstado
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class CursoViewModel(private val c: AppContainer, cursoId: Long) : ViewModel() {
 
@@ -178,6 +191,47 @@ class CursoViewModel(private val c: AppContainer, cursoId: Long) : ViewModel() {
         viewModelScope.launch { c.academic.guardarEvaluacion(unidadId, existente, nombre, pctMil, notaMil) }
 
     fun eliminarEvaluacion(e: Evaluacion) = viewModelScope.launch { c.academic.eliminarEvaluacion(e) }
+
+    // --- Agregar unidades desde una foto ---
+
+    private val _foto = MutableStateFlow<FotoEstado>(FotoEstado.Nada)
+    val foto: StateFlow<FotoEstado> = _foto.asStateFlow()
+
+    fun uriParaCamara(): Uri = c.lectorFoto.uriParaCamara()
+
+    fun leerFoto(uri: Uri) {
+        _foto.value = FotoEstado.Leyendo
+        viewModelScope.launch {
+            _foto.value = try {
+                val leidas = c.lectorFoto.leer(uri)
+                if (leidas.isEmpty()) {
+                    FotoEstado.Fallo(
+                        "No encontré unidades ni porcentajes. Prueba con una captura de pantalla o una foto más nítida y de frente.",
+                    )
+                } else {
+                    FotoEstado.Revisar(BorradorFoto(leidas))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("Promedio", "Fallo al leer la foto", e)
+                FotoEstado.Fallo("No se pudo leer la imagen.")
+            } finally {
+                c.lectorFoto.borrarTemporales()
+            }
+        }
+    }
+
+    fun descartarFoto() {
+        _foto.value = FotoEstado.Nada
+    }
+
+    fun guardarFoto(unidades: List<UnidadImportada>) {
+        val estado = ui.value
+        val curso = estado.curso ?: return
+        _foto.value = FotoEstado.Nada
+        viewModelScope.launch { c.academic.importarUnidades(curso.id, estado.unidades, unidades) }
+    }
 
     companion object {
         fun factory(c: AppContainer, cursoId: Long): ViewModelProvider.Factory =

@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.Grade
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Percent
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -76,6 +77,7 @@ import com.promedio.app.domain.Calculadora
 import com.promedio.app.domain.DecimalParser
 import com.promedio.app.domain.Estado
 import com.promedio.app.ui.CursoViewModel
+import com.promedio.app.ui.FotoEstado
 import com.promedio.app.ui.componentes.AdvertenciaBanner
 import com.promedio.app.ui.componentes.BottomSheetForm
 import com.promedio.app.ui.componentes.CampoDecimal
@@ -119,6 +121,33 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
 
     LaunchedEffect(ui.existe) { if (!ui.existe) onVolver() }
 
+    val foto by vm.foto.collectAsStateWithLifecycle()
+    var elegirFoto by rememberSaveable { mutableStateOf(false) }
+    when (val f = foto) {
+        is FotoEstado.Revisar -> {
+            RevisionFotoScreen(
+                borrador = f.borrador,
+                existentes = ui.unidades.map { it.unidad.nombre },
+                onGuardar = vm::guardarFoto,
+                onCerrar = vm::descartarFoto,
+            )
+            return
+        }
+        FotoEstado.Leyendo -> LeyendoFotoDialogo()
+        is FotoEstado.Fallo -> FalloFotoDialogo(
+            f.mensaje,
+            onReintentar = { vm.descartarFoto(); elegirFoto = true },
+            onCerrar = vm::descartarFoto,
+        )
+        FotoEstado.Nada -> Unit
+    }
+    FotoSheet(
+        visible = elegirFoto,
+        uriParaCamara = vm::uriParaCamara,
+        onFoto = vm::leerFoto,
+        onCerrar = { elegirFoto = false },
+    )
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -145,13 +174,22 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
         },
         floatingActionButton = {
             if (!ui.soloLectura && ui.curso != null) {
-                ExtendedFloatingActionButton(
-                    onClick = { form = Form.UnidadF(null) },
-                    icon = { Icon(Icons.Filled.Add, null) },
-                    text = { Text("Agregar unidad") },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                )
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ExtendedFloatingActionButton(
+                        onClick = { elegirFoto = true },
+                        icon = { Icon(Icons.Outlined.PhotoCamera, null) },
+                        text = { Text("Foto") },
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                    ExtendedFloatingActionButton(
+                        onClick = { form = Form.UnidadF(null) },
+                        icon = { Icon(Icons.Filled.Add, null) },
+                        text = { Text("Agregar unidad") },
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    )
+                }
             }
         },
     ) { padding ->
@@ -161,7 +199,7 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
                 return@Box
             }
             LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 104.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 172.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
@@ -176,7 +214,7 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
                         EstadoVacio(
                             "Sin unidades todavía",
                             icono = Icons.Outlined.Layers,
-                            descripcion = "Agrega la primera unidad: solo necesitas su porcentaje.",
+                            descripcion = "Sube una foto de tu tabla de notas o agrega la primera unidad con su porcentaje.",
                         )
                     }
                 } else {
