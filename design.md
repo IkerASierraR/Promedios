@@ -50,7 +50,7 @@
 - **Encabezado:** nombre del curso, promedio grande (2 decimales), `EstadoBadge`, texto pequeño "Aprobatoria: 10.50".
 - **Banner:** `AdvertenciaBanner` si algún porcentaje no suma 100.
 - **Cuerpo:** lista de `UnidadCard` expandibles con sus `EvaluacionRow` y botón "Agregar evaluación" dentro de cada unidad.
-- **Acciones:** FAB "Agregar unidad"; botón destacado "¿Cuánto necesito?" (visible solo si hay evaluaciones pendientes).
+- **Acciones:** FAB "Agregar unidad" y, encima, FAB "Foto" (tomar o subir); botón destacado "¿Cuánto necesito?" (visible solo si hay evaluaciones pendientes).
 - **Estados:** sin unidades → "Agrega la primera unidad y su porcentaje".
 
 ### 3.4 Hoja "¿Cuánto necesito?"
@@ -69,6 +69,14 @@
 - **Unidad:** al crear solo se pide el % sobre el curso; el nombre se asigna solo ("Unidad 1", "Unidad 2"…). Opción "Mismas evaluaciones que [unidad anterior]": copia nombres y % internos de sus evaluaciones, sin notas. Al editar se puede cambiar nombre y %.
 - **Evaluación:** nombre, % sobre la unidad, nota (opcional; vacío = pendiente).
 - **Acciones:** Guardar · Cancelar · Eliminar (solo al editar, con confirmación "Se borrará también todo lo que contiene").
+
+### 3.5b Agregar desde una foto
+- **Hoja:** "Tomar foto" · "Subir imagen". La lectura ocurre en el celular (ML Kit con modelo incluido), sin internet.
+- **Revisión a pantalla completa:** franja compacta de tinta con el promedio en vivo y si cuadra con la foto; debajo, una tarjeta por unidad con cabecera índigo suave, su promedio como sello, su % y sus evaluaciones (nombre, peso, nota), todo editable. Notas en lila, pendientes en ámbar.
+- **Eliminar:** la X de una unidad o evaluación pide confirmación antes de quitarla.
+- **Guardado:** Nada se guarda hasta tocar "Guardar N unidades".
+- **Comprobación:** si la foto trae el promedio impreso de la unidad, se compara con el calculado y se avisa si no coincide.
+- **Unidad repetida:** si ya existe una con el mismo nombre, se avisa y sus evaluaciones se reemplazan.
 
 ### 3.6 Historial
 - **Muestra:** lista de ciclos cerrados (nombre, cantidad de cursos), del más reciente al más antiguo.
