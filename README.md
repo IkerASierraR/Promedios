@@ -10,7 +10,7 @@
 
 <br/>
 
-[![Descargar APK](https://img.shields.io/badge/Descargar-APK%20v1.2-3B36B8?style=for-the-badge&logo=android&logoColor=white)](https://github.com/IkerASierraR/Promedios/releases/latest)
+[![Descargar APK](https://img.shields.io/badge/Descargar-APK%20v1.3-3B36B8?style=for-the-badge&logo=android&logoColor=white)](https://github.com/IkerASierraR/Promedios/releases/latest)
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?style=flat-square&logo=kotlin&logoColor=white)
@@ -23,36 +23,46 @@
 
 <div align="center">
 
-| Inicio | Detalle del curso | ¿Cuánto necesito? |
-|:---:|:---:|:---:|
-| <img src="docs/screenshots/inicio.png" width="230" alt="Inicio" /> | <img src="docs/screenshots/curso.png" width="230" alt="Detalle del curso" /> | <img src="docs/screenshots/cuanto-necesito.png" width="230" alt="¿Cuánto necesito?" /> |
-| Tus cursos con su promedio y estado | Promedio, regla 0–20 y unidades | La nota exacta que te falta |
+| Inicio | Detalle del curso | Notas desde una foto | ¿Cuánto necesito? |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/inicio.png" width="190" alt="Inicio" /> | <img src="docs/screenshots/curso.png" width="190" alt="Detalle del curso" /> | <img src="docs/screenshots/foto.png" width="190" alt="Revisión de lo leído en la foto" /> | <img src="docs/screenshots/cuanto-necesito.png" width="190" alt="¿Cuánto necesito?" /> |
+| Tus cursos con su promedio y estado | Promedio, regla 0–20 y unidades | Revisa lo leído antes de guardar | La nota exacta que te falta |
 
 </div>
 
 ## Funciones
 
+- **Notas desde una foto.** Toma una foto o sube una captura de tu tabla de notas y la app lee unidades, pesos y notas. Lo revisas, corriges lo que haga falta y recién ahí se guarda.
 - **¿Cuánto necesito?** Elige una evaluación pendiente y la app te dice la nota exacta para aprobar. Puedes poner notas supuestas a las demás y el resultado cambia mientras escribes.
 - **Promedio exacto.** 2 decimales y sin redondeo: `10.499…` se muestra `10.49` y no aprueba con `10.5`. Los cálculos usan `BigDecimal`.
-- **Unidades rápidas.** Al agregar una unidad solo escribes su porcentaje; se nombra sola (*Unidad 1, Unidad 2…*) y luego puedes renombrarla.
+- **Unidades rápidas.** Al agregar una unidad solo escribes su porcentaje; se nombra sola (*Unidad 1, Unidad 2…*) y puede copiar las evaluaciones y pesos de la unidad anterior.
 - **Estado de cada curso.** *Aprobado*, *En curso* o *Desaprobado*, siempre con ícono y texto, no solo color.
 - **Organizado por ciclos.** Ciclo → curso → unidad → evaluación. Cierra un ciclo, consúltalo en el historial y reactívalo cuando quieras.
-- **Privada y offline.** Sin cuentas, sin anuncios y sin permiso de internet. Todo se guarda en tu celular.
+- **Privada y offline.** Sin cuentas, sin anuncios y sin permiso de internet. Todo se guarda en tu celular, y las fotos también se leen ahí mismo.
 - **A tu gusto.** Modo claro, oscuro o del sistema, y opción de usar los colores de tu fondo de pantalla (Android 12+).
 
-## Novedades de la v1.2
+## Novedades de la v1.3
 
-- Nuevo diseño: tipografía Nunito, paleta propia, íconos en lugar de emojis.
-- Anillo de progreso en cada curso y regla 0–20 con la marca de la nota aprobatoria.
-- El recuadro de cada unidad muestra su nota; debajo va su porcentaje.
-- Unidades con nombre automático: solo se pide el porcentaje.
+- Botón **Foto** en cada curso: *Tomar foto* o *Subir imagen*.
+- Pantalla de revisión con todo editable y aviso antes de eliminar una unidad o evaluación.
+- Comprobación automática: compara el promedio calculado con el que aparece en la foto y avisa si no cuadra.
+- Opción *Mismas evaluaciones que la unidad anterior* al crear una unidad.
+
+### Consejos para la foto
+
+- Una **captura de pantalla** es lo más exacto. Si usas la cámara: de frente, con buena luz y la tabla completa.
+- Funciona con tablas impresas o digitales que tengan *unidad, evaluación, peso (%) y nota*. La letra a mano no se lee bien.
+- A veces se escapa una nota de un solo dígito: queda como pendiente y, si la tabla trae el promedio de la unidad, la app te avisa.
+- Si el curso ya tiene esa unidad, sus evaluaciones se reemplazan por las de la foto (se avisa antes de guardar).
 
 ## Instalar
 
-1. Descarga **`promedio-v1.2.apk`** desde [Releases](https://github.com/IkerASierraR/Promedios/releases/latest).
+1. Descarga **`promedio-v1.3.apk`** desde [Releases](https://github.com/IkerASierraR/Promedios/releases/latest).
 2. Ábrelo en tu Android (8.0 o superior) y permite instalar apps de orígenes desconocidos si te lo pide.
 
-> **¿Tenías la v1.0?** Desde la v1.2 la app se firma con una clave propia, así que esta vez debes **desinstalar la v1.0 antes** de instalarla (se borran los datos de esa versión). Las próximas versiones se instalarán como actualización normal, conservando tus notas.
+> **¿Tienes la v1.2?** Instálala encima: se actualiza y conserva tus notas.
+>
+> **¿Tienes la v1.0?** Está firmada con otra clave, así que debes **desinstalarla antes** (se borran los datos de esa versión).
 
 ## Cómo se calcula
 
@@ -72,7 +82,7 @@ Requisitos: Android Studio (con su JDK) y Android SDK 37.
 ```bash
 git clone https://github.com/IkerASierraR/Promedios.git
 cd Promedios
-./gradlew testDebugUnitTest   # pruebas del cálculo
+./gradlew testDebugUnitTest   # pruebas del cálculo y de la lectura de tablas
 ./gradlew assembleDebug       # APK en app/build/outputs/apk/debug/
 ```
 
@@ -82,6 +92,7 @@ Para firmar el release, crea `keystore.properties` en la raíz con `storeFile`, 
 |---|---|
 | UI | Jetpack Compose + Material 3, fuente Nunito |
 | Datos | Room (SQLite) + DataStore Preferences |
+| Lectura de fotos | ML Kit Text Recognition con el modelo incluido en el APK (sin internet) |
 | Arquitectura | MVVM + repositorio, dependencias en `AppContainer` |
 | Precisión | Notas y porcentajes como `Long` en milésimas + `BigDecimal` |
 | Pruebas | JUnit 4 |
