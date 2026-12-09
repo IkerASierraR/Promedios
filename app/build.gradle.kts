@@ -16,6 +16,8 @@ android {
         targetSdk = 37
         versionCode = 3
         versionName = "1.2"
+        // ML Kit trae librerías nativas: solo se incluyen las de celulares (ARM) para aligerar el APK.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
     signingConfigs {
@@ -33,6 +35,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            ndk { abiFilters += "x86_64" } // emuladores
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -49,6 +54,11 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    // El APK se reparte como descarga directa: comprimir las librerías nativas lo reduce a menos de la mitad.
+    packaging {
+        jniLibs.useLegacyPackaging = true
     }
 
     buildFeatures {
@@ -86,6 +96,9 @@ dependencies {
     ksp(libs.androidx.room.compiler)
 
     implementation(libs.androidx.datastore.preferences)
+
+    // Lectura de texto en fotos, con el modelo incluido en el APK: funciona sin internet.
+    implementation(libs.mlkit.text.recognition)
 
     testImplementation(libs.junit)
 }
