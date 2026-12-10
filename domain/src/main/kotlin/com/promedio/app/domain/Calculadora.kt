@@ -40,7 +40,10 @@ object Calculadora {
     fun aprueba(promedio: BigDecimal, aprobatoriaMil: Long): Boolean = promedio >= dec(aprobatoriaMil)
 
     /** Lo ya calificado y lo que falta, en pesos efectivos sobre el curso (0..1). */
-    private class Avance(val aportes: BigDecimal, val pesoConNota: BigDecimal, val pesoPendiente: BigDecimal)
+    private class Avance(val aportes: BigDecimal, val pesoConNota: BigDecimal, val pesoPendiente: BigDecimal) {
+        operator fun plus(o: Avance) =
+            Avance(aportes + o.aportes, pesoConNota + o.pesoConNota, pesoPendiente + o.pesoPendiente)
+    }
 
     private fun avance(curso: CursoCalc): Avance {
         var aportes = BigDecimal.ZERO
@@ -58,15 +61,36 @@ object Calculadora {
         return Avance(aportes, conNota, pendiente)
     }
 
-    /** R12. Todas las comparaciones son exactas, sin divisiones. */
-    fun estadoCurso(curso: CursoCalc, reglas: Reglas): Estado {
-        val a = avance(curso)
-        val meta = dec(reglas.aprobatoriaMil)
+    /** R12. */
+    fun estadoCurso(curso: CursoCalc, reglas: Reglas): Estado =
+        estado(avance(curso), dec(reglas.aprobatoriaMil), reglas.escala)
+
+    /** Promedio simple de los cursos que ya tienen notas; null si ninguno tiene. */
+    fun promedioCiclo(cursos: List<CursoCalc>, escala: Escala): BigDecimal? {
+        val conNotas = cursos.filter(::tieneNotas)
+        if (conNotas.isEmpty()) return null
+        return conNotas.fold(BigDecimal.ZERO) { acc, c -> acc + promedioCurso(c, escala) }
+            .divide(BigDecimal(conNotas.size), 10, RoundingMode.DOWN)
+    }
+
+    /** Las mismas reglas de un curso, aplicadas al promedio del ciclo. */
+    fun estadoCiclo(cursos: List<CursoCalc>, reglas: Reglas): Estado {
+        val conNotas = cursos.filter(::tieneNotas)
+        if (conNotas.isEmpty()) return Estado.SIN_DATOS
+        // Se suma en vez de promediar y se multiplica la meta: así no hay divisiones.
+        val suma = conNotas.map(::avance).reduce(Avance::plus)
+        return estado(suma, dec(reglas.aprobatoriaMil).multiply(BigDecimal(conNotas.size)), reglas.escala)
+    }
+
+    private fun tieneNotas(curso: CursoCalc): Boolean = avance(curso).pesoConNota.signum() > 0
+
+    /** Todas las comparaciones son exactas, sin divisiones. */
+    private fun estado(a: Avance, meta: BigDecimal, escala: Escala): Estado {
         fun conPendientesEn(notaMil: Long) = a.aportes + dec(notaMil).multiply(a.pesoPendiente)
         return when {
             a.pesoConNota.signum() == 0 -> Estado.SIN_DATOS
-            conPendientesEn(reglas.escala.minMil) >= meta -> Estado.APROBADO
-            conPendientesEn(reglas.escala.maxMil) < meta -> Estado.PERDIDO
+            conPendientesEn(escala.minMil) >= meta -> Estado.APROBADO
+            conPendientesEn(escala.maxMil) < meta -> Estado.PERDIDO
             // aportes + (aportes / pesoConNota) × pesoPendiente >= meta
             a.aportes.multiply(a.pesoConNota + a.pesoPendiente) >= meta.multiply(a.pesoConNota) -> Estado.EN_CAMINO
             else -> Estado.EN_RIESGO

@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.ExpandMore
@@ -107,7 +108,7 @@ private sealed interface Form {
 /** 3.3 Detalle de curso. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
+fun CursoScreen(cursoId: Long, onEvolucion: () -> Unit, onVolver: () -> Unit) {
     val vm = hiltViewModel<CursoViewModel, CursoViewModel.Factory>(key = "curso-$cursoId") { it.crear(cursoId) }
     val carga by vm.ui.collectAsStateWithLifecycle()
     val detalle = carga.valor
@@ -161,6 +162,7 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
                     IconButton(onClick = onVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") }
                 },
                 actions = {
+                    IconButton(onClick = onEvolucion) { Icon(Icons.AutoMirrored.Outlined.ShowChart, "Ver evolución") }
                     if (detalle != null && !detalle.soloLectura) {
                         IconButton(onClick = { form = Form.CursoF(detalle.curso) }) { Icon(Icons.Outlined.Edit, "Editar curso") }
                     }

@@ -22,6 +22,7 @@ import com.promedio.app.domain.casos.CicloDetalle
 import com.promedio.app.domain.casos.CursoDetalle
 import com.promedio.app.domain.casos.ObservarCiclo
 import com.promedio.app.domain.casos.ObservarCurso
+import com.promedio.app.domain.casos.ObservarHistorico
 import com.promedio.app.domain.casos.RestaurarDePapelera
 import com.promedio.app.domain.casos.SugerirNombreUnidad
 import dagger.assisted.Assisted
@@ -86,6 +87,39 @@ class CicloViewModel @AssistedInject constructor(
     @AssistedFactory
     interface Factory {
         fun crear(cicloId: Long?): CicloViewModel
+    }
+}
+
+// ---------------- Evolución ----------------
+
+/** [cicloId] null = ciclo activo. */
+@HiltViewModel(assistedFactory = EvolucionCicloViewModel.Factory::class)
+class EvolucionCicloViewModel @AssistedInject constructor(
+    @Assisted cicloId: Long?,
+    observarCiclo: ObservarCiclo,
+    observarHistorico: ObservarHistorico,
+) : ViewModel() {
+    val ciclo: StateFlow<Carga<CicloDetalle>> = observarCiclo(cicloId).map { Carga(false, it) }.estado(this, Carga())
+
+    /** null mientras carga. */
+    val historico: StateFlow<List<CicloDetalle>?> = observarHistorico().estado(this, null)
+
+    @AssistedFactory
+    interface Factory {
+        fun crear(cicloId: Long?): EvolucionCicloViewModel
+    }
+}
+
+@HiltViewModel(assistedFactory = EvolucionCursoViewModel.Factory::class)
+class EvolucionCursoViewModel @AssistedInject constructor(
+    @Assisted cursoId: Long,
+    observarCurso: ObservarCurso,
+) : ViewModel() {
+    val ui: StateFlow<Carga<CursoDetalle>> = observarCurso(cursoId).map { Carga(false, it) }.estado(this, Carga())
+
+    @AssistedFactory
+    interface Factory {
+        fun crear(cursoId: Long): EvolucionCursoViewModel
     }
 }
 

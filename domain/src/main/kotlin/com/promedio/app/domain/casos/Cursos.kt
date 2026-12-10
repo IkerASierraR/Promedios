@@ -44,13 +44,32 @@ class EvaluarCurso @Inject constructor() {
     }
 }
 
-data class CicloDetalle(val ciclo: Ciclo, val cursos: List<CursoResumen>)
+/** [promedio]: media de los cursos que ya tienen notas; null si ninguno tiene. */
+data class CicloDetalle(
+    val ciclo: Ciclo,
+    val cursos: List<CursoResumen>,
+    val promedio: BigDecimal?,
+    val estado: Estado,
+)
+
+/** Promedio y estado de un ciclo y de cada uno de sus cursos. */
+class EvaluarCiclo @Inject constructor(private val evaluar: EvaluarCurso) {
+    operator fun invoke(ciclo: Ciclo, cursos: List<CursoCompleto>, reglas: Reglas): CicloDetalle {
+        val calc = cursos.map { it.aCalc() }
+        return CicloDetalle(
+            ciclo = ciclo,
+            cursos = cursos.map { evaluar(it, reglas) },
+            promedio = Calculadora.promedioCiclo(calc, reglas.escala),
+            estado = Calculadora.estadoCiclo(calc, reglas),
+        )
+    }
+}
 
 /** Un ciclo con sus cursos evaluados. Sin id: el ciclo activo. null si no existe. */
 class ObservarCiclo @Inject constructor(
     private val academico: RepositorioAcademico,
     private val ajustes: RepositorioAjustes,
-    private val evaluar: EvaluarCurso,
+    private val evaluar: EvaluarCiclo,
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(cicloId: Long?): Flow<CicloDetalle?> {
@@ -58,9 +77,7 @@ class ObservarCiclo @Inject constructor(
         return combine(ciclos, ajustes.ajustes) { ciclo, a -> ciclo to a.reglas }
             .flatMapLatest { (ciclo, reglas) ->
                 if (ciclo == null) flowOf(null)
-                else academico.cursosDeCiclo(ciclo.id).map { lista ->
-                    CicloDetalle(ciclo, lista.map { evaluar(it, reglas) })
-                }
+                else academico.cursosDeCiclo(ciclo.id).map { evaluar(ciclo, it, reglas) }
             }
     }
 }
@@ -79,6 +96,7 @@ data class CursoDetalle(
     val soloLectura: Boolean,
     val tienePendientes: Boolean,
     val papelera: Papelera,
+    val evolucion: List<PuntoCurso>,
 )
 
 /** Todo lo que muestra la pantalla de un curso. null si el curso ya no existe. */
@@ -86,6 +104,7 @@ class ObservarCurso @Inject constructor(
     private val academico: RepositorioAcademico,
     private val ajustes: RepositorioAjustes,
     private val evaluar: EvaluarCurso,
+    private val evolucion: EvolucionDeCurso,
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(cursoId: Long): Flow<CursoDetalle?> =
@@ -110,6 +129,7 @@ class ObservarCurso @Inject constructor(
             soloLectura = soloLectura,
             tienePendientes = Calculadora.tienePendientes(calc),
             papelera = curso.papelera,
+            evolucion = evolucion(curso.unidades),
         )
     }
 }

@@ -38,6 +38,8 @@ import com.promedio.app.domain.Tema
 import com.promedio.app.ui.pantallas.AjustesScreen
 import com.promedio.app.ui.pantallas.CicloScreen
 import com.promedio.app.ui.pantallas.CursoScreen
+import com.promedio.app.ui.pantallas.EvolucionCicloScreen
+import com.promedio.app.ui.pantallas.EvolucionCursoScreen
 import com.promedio.app.ui.pantallas.HistorialScreen
 import com.promedio.app.ui.pantallas.PrimerArranqueScreen
 import com.promedio.app.ui.theme.PromedioTheme
@@ -48,6 +50,11 @@ object Rutas {
     const val AJUSTES = "ajustes"
     const val CURSO = "curso/{id}"
     const val CICLO = "ciclo/{id}"
+    const val EVOLUCION = "evolucion"
+    const val EVOLUCION_CICLO = "evolucion/ciclo/{id}"
+    const val EVOLUCION_CURSO = "evolucion/curso/{id}"
+    fun evolucionCiclo(id: Long) = "evolucion/ciclo/$id"
+    fun evolucionCurso(id: Long) = "evolucion/curso/$id"
     fun curso(id: Long) = "curso/$id"
     fun ciclo(id: Long) = "ciclo/$id"
 }
@@ -117,19 +124,37 @@ private fun NavegacionPrincipal() {
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable(Rutas.INICIO) {
-                CicloScreen(cicloId = null, onAbrirCurso = { nav.navigate(Rutas.curso(it)) })
+                CicloScreen(
+                    cicloId = null,
+                    onAbrirCurso = { nav.navigate(Rutas.curso(it)) },
+                    onEvolucion = { nav.navigate(Rutas.EVOLUCION) },
+                )
             }
             composable(Rutas.HISTORIAL) {
                 HistorialScreen(onAbrirCiclo = { nav.navigate(Rutas.ciclo(it)) })
             }
             composable(Rutas.AJUSTES) { AjustesScreen() }
             composable(Rutas.CURSO, arguments = listOf(navArgument("id") { type = NavType.LongType })) { e ->
-                CursoScreen(cursoId = e.arguments!!.getLong("id"), onVolver = { nav.popBackStack() })
+                val id = e.arguments!!.getLong("id")
+                CursoScreen(
+                    cursoId = id,
+                    onEvolucion = { nav.navigate(Rutas.evolucionCurso(id)) },
+                    onVolver = { nav.popBackStack() },
+                )
+            }
+            composable(Rutas.EVOLUCION) { EvolucionCicloScreen(cicloId = null, onVolver = { nav.popBackStack() }) }
+            composable(Rutas.EVOLUCION_CICLO, arguments = listOf(navArgument("id") { type = NavType.LongType })) { e ->
+                EvolucionCicloScreen(e.arguments!!.getLong("id"), onVolver = { nav.popBackStack() })
+            }
+            composable(Rutas.EVOLUCION_CURSO, arguments = listOf(navArgument("id") { type = NavType.LongType })) { e ->
+                EvolucionCursoScreen(e.arguments!!.getLong("id"), onVolver = { nav.popBackStack() })
             }
             composable(Rutas.CICLO, arguments = listOf(navArgument("id") { type = NavType.LongType })) { e ->
+                val id = e.arguments!!.getLong("id")
                 CicloScreen(
-                    cicloId = e.arguments!!.getLong("id"),
+                    cicloId = id,
                     onAbrirCurso = { nav.navigate(Rutas.curso(it)) },
+                    onEvolucion = { nav.navigate(Rutas.evolucionCiclo(id)) },
                     onVolver = { nav.popBackStack() },
                 )
             }

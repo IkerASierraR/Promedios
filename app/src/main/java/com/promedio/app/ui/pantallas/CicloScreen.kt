@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.AddCircleOutline
@@ -72,6 +73,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 fun CicloScreen(
     cicloId: Long?,
     onAbrirCurso: (Long) -> Unit,
+    onEvolucion: () -> Unit,
     onVolver: (() -> Unit)? = null,
 ) {
     val vm = hiltViewModel<CicloViewModel, CicloViewModel.Factory>(key = "ciclo-$cicloId") { it.crear(cicloId) }
@@ -108,6 +110,7 @@ fun CicloScreen(
                 },
                 actions = {
                     if (ciclo != null) {
+                        IconButton(onClick = onEvolucion) { Icon(Icons.AutoMirrored.Outlined.ShowChart, "Ver evolución") }
                         IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Menú") }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                             if (esInicio) {
