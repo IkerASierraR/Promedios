@@ -24,6 +24,7 @@ import com.promedio.app.domain.Estado
 import com.promedio.app.ui.componentes.Rotulo
 import com.promedio.app.ui.componentes.colorEstado
 import com.promedio.app.ui.componentes.iconoEstado
+import com.promedio.app.ui.componentes.textoEstado
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -44,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -230,43 +232,43 @@ fun CicloScreen(
 
 private data class FormCiclo(val ciclo: Ciclo?)
 
-/** Fila de contadores por estado (Aprobado · En curso · Desaprobado). */
+/** Contadores por estado: solo los que tienen cursos, hasta 3 por fila. */
 @Composable
 private fun ResumenCiclo(estados: List<Estado>) {
-    Row(
-        Modifier.fillMaxWidth().padding(bottom = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Estado.entries.forEach { e ->
-            val n = estados.count { it == e }
-            val color = colorEstado(e)
-            Row(
-                Modifier
-                    .weight(1f)
-                    .background(color.copy(alpha = 0.12f), RoundedCornerShape(16.dp))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(iconoEstado(e), null, tint = color, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Column {
-                    Text(
-                        n.toString(),
-                        style = MaterialTheme.typography.titleLarge.merge(EstiloNumero).copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        when (e) {
-                            Estado.APROBADO -> "Aprob."
-                            Estado.EN_CURSO -> "En curso"
-                            Estado.DESAPROBADO -> "Desaprob."
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
+    val presentes = Estado.entries.mapNotNull { e -> estados.count { it == e }.takeIf { it > 0 }?.let { e to it } }
+    Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // 4 estados van de 2 en 2, para que ninguno quede solo en su fila.
+        presentes.chunked(if (presentes.size == 4) 2 else 3).forEach { fila ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                fila.forEach { (e, n) -> Contador(e, n, Modifier.weight(1f)) }
             }
+        }
+    }
+}
+
+@Composable
+private fun Contador(e: Estado, n: Int, modifier: Modifier) {
+    val color = colorEstado(e)
+    Row(
+        modifier
+            .background(color.copy(alpha = 0.12f), RoundedCornerShape(16.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(iconoEstado(e), null, tint = color, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Column {
+            Text(
+                n.toString(),
+                style = MaterialTheme.typography.titleLarge.merge(EstiloNumero).copy(fontWeight = FontWeight.ExtraBold),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                textoEstado(e),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
         }
     }
 }

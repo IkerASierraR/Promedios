@@ -230,6 +230,7 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
                 items(ui.unidades, key = { it.unidad.id }) { u ->
                     UnidadCard(
                         u = u,
+                        promedio = ui.promedios.getValue(u.unidad.id),
                         advertencia = u.unidad.id in conAdvertencia,
                         soloLectura = ui.soloLectura,
                         onEditarUnidad = { form = Form.UnidadF(u.unidad) },
@@ -284,7 +285,7 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
         )
     }
     if (necesito && detalle != null && detalle.tienePendientes) {
-        NecesitoSheet(curso = detalle.calc, onCerrar = { necesito = false })
+        NecesitoSheet(curso = detalle.calc, calcular = vm::notaNecesaria, onCerrar = { necesito = false })
     }
 }
 
@@ -305,7 +306,7 @@ private fun EncabezadoCurso(promedio: BigDecimal, estado: Estado, soloLectura: B
             Rotulo("Promedio del curso", Modifier.weight(1f), color = tinta.copy(alpha = 0.72f))
             EstadoBadge(estado, color = tinta, fondo = tinta.copy(alpha = 0.14f))
         }
-        PromedioGrande(promedio, color = tinta)
+        PromedioGrande(promedio, estado, color = tinta)
         ReglaAprobatoria(
             promedio = promedio,
             colorRelleno = c.resaltador,
@@ -352,6 +353,7 @@ private fun BotonNecesito(onClick: () -> Unit) {
 @Composable
 private fun UnidadCard(
     u: UnidadConEvaluaciones,
+    promedio: BigDecimal,
     advertencia: Boolean,
     soloLectura: Boolean,
     onEditarUnidad: () -> Unit,
@@ -360,7 +362,6 @@ private fun UnidadCard(
 ) {
     var expandida by rememberSaveable(u.unidad.id) { mutableStateOf(true) }
     val giro by animateFloatAsState(if (expandida) 180f else 0f, label = "giro")
-    val promedio = Calculadora.promedioUnidad(u.evaluaciones.map { it.aCalc() }, LocalReglas.current.escala)
     val esquema = MaterialTheme.colorScheme
     Tarjeta {
         Column {

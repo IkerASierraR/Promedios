@@ -6,6 +6,7 @@ import com.promedio.app.domain.Ajustes
 import com.promedio.app.domain.Ciclo
 import com.promedio.app.domain.CicloConConteo
 import com.promedio.app.domain.Curso
+import com.promedio.app.domain.CursoCalc
 import com.promedio.app.domain.Evaluacion
 import com.promedio.app.domain.EvaluacionEliminada
 import com.promedio.app.domain.Escala
@@ -16,6 +17,7 @@ import com.promedio.app.domain.RepositorioAjustes
 import com.promedio.app.domain.Tema
 import com.promedio.app.domain.Unidad
 import com.promedio.app.domain.UnidadImportada
+import com.promedio.app.domain.casos.CalcularNotaNecesaria
 import com.promedio.app.domain.casos.CicloDetalle
 import com.promedio.app.domain.casos.CursoDetalle
 import com.promedio.app.domain.casos.ObservarCiclo
@@ -111,12 +113,16 @@ class CursoViewModel @AssistedInject constructor(
     private val ajustes: RepositorioAjustes,
     private val sugerirNombre: SugerirNombreUnidad,
     private val restaurarDePapelera: RestaurarDePapelera,
+    private val calcularNecesaria: CalcularNotaNecesaria,
     observarCurso: ObservarCurso,
 ) : ViewModel() {
 
     val ui: StateFlow<Carga<CursoDetalle>> = observarCurso(cursoId).map { Carga(false, it) }.estado(this, Carga())
 
     fun nombreSugerido(): String = sugerirNombre(ui.value.valor?.unidades.orEmpty().map { it.unidad.nombre })
+
+    fun notaNecesaria(curso: CursoCalc, objetivoId: Long, hipoteticas: Map<Long, Long>, reglas: Reglas) =
+        calcularNecesaria(curso, objetivoId, hipoteticas, reglas)
 
     fun renombrarCurso(curso: Curso, nombre: String) =
         viewModelScope.launch { repo.actualizarCurso(curso.copy(nombre = nombre)) }

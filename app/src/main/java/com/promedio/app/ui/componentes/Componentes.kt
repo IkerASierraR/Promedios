@@ -25,10 +25,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.HourglassTop
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.AlertDialog
@@ -83,21 +85,27 @@ fun colorEstado(estado: Estado): Color {
     val c = LocalColoresEstado.current
     return when (estado) {
         Estado.APROBADO -> c.aprobado
-        Estado.EN_CURSO -> c.enCurso
-        Estado.DESAPROBADO -> c.desaprobado
+        Estado.EN_CAMINO -> MaterialTheme.colorScheme.primary
+        Estado.EN_RIESGO -> c.enCurso
+        Estado.PERDIDO -> c.desaprobado
+        Estado.SIN_DATOS -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 }
 
 fun textoEstado(estado: Estado) = when (estado) {
     Estado.APROBADO -> "Aprobado"
-    Estado.EN_CURSO -> "En curso"
-    Estado.DESAPROBADO -> "Desaprobado"
+    Estado.EN_CAMINO -> "En camino"
+    Estado.EN_RIESGO -> "En riesgo"
+    Estado.PERDIDO -> "Perdido"
+    Estado.SIN_DATOS -> "Sin datos"
 }
 
 fun iconoEstado(estado: Estado): ImageVector = when (estado) {
     Estado.APROBADO -> Icons.Filled.CheckCircle
-    Estado.EN_CURSO -> Icons.Filled.HourglassTop
-    Estado.DESAPROBADO -> Icons.Filled.Cancel
+    Estado.EN_CAMINO -> Icons.AutoMirrored.Filled.TrendingUp
+    Estado.EN_RIESGO -> Icons.Filled.Warning
+    Estado.PERDIDO -> Icons.Filled.Cancel
+    Estado.SIN_DATOS -> Icons.Filled.HourglassTop
 }
 
 /** Pastilla con ícono + texto: el estado nunca se comunica solo por color. */
@@ -138,10 +146,14 @@ fun NotaChip(notaMil: Long?, modifier: Modifier = Modifier) {
     }
 }
 
+/** Promedio a 2 decimales, o "—" si el curso aún no tiene notas. */
+fun textoPromedio(valor: BigDecimal, estado: Estado): String =
+    if (estado == Estado.SIN_DATOS) "—" else DecimalParser.formatearTruncado(valor)
+
 @Composable
-fun PromedioGrande(valor: BigDecimal, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurface) {
+fun PromedioGrande(valor: BigDecimal, estado: Estado, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurface) {
     Text(
-        DecimalParser.formatearTruncado(valor),
+        textoPromedio(valor, estado),
         style = EstiloPromedio,
         color = color,
         modifier = modifier,
@@ -159,17 +171,19 @@ fun AnilloPromedio(
 ) {
     val color = colorEstado(estado)
     val pista = MaterialTheme.colorScheme.surfaceContainerHighest
-    val progreso by animateFloatAsState(LocalReglas.current.escala.fraccion(promedio), tween(700), label = "anillo")
+    val progreso by animateFloatAsState(
+        if (estado == Estado.SIN_DATOS) 0f else LocalReglas.current.escala.fraccion(promedio), tween(700), label = "anillo",
+    )
     Box(modifier.size(tamano), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(tamano)) {
             val g = grosor.toPx()
             val arco = Size(size.width - g, size.height - g)
             val origen = Offset(g / 2, g / 2)
             drawArc(pista, -90f, 360f, false, origen, arco, style = Stroke(g))
-            drawArc(color, -90f, 360f * progreso, false, origen, arco, style = Stroke(g, cap = StrokeCap.Round))
+            if (progreso > 0f) drawArc(color, -90f, 360f * progreso, false, origen, arco, style = Stroke(g, cap = StrokeCap.Round))
         }
         Text(
-            DecimalParser.formatearTruncado(promedio),
+            textoPromedio(promedio, estado),
             style = EstiloNumero.copy(fontSize = (tamano.value * 0.22f).sp, fontWeight = FontWeight.ExtraBold),
             color = MaterialTheme.colorScheme.onSurface,
         )

@@ -44,7 +44,7 @@ class CalculadoraTest {
         assertEquals(0, BigDecimal("10.495").compareTo(prom))
         assertEquals("10.49", DecimalParser.formatearTruncado(prom))
         assertFalse(Calculadora.aprueba(prom, mil("10.5")))
-        assertEquals(Estado.DESAPROBADO, Calculadora.estadoCurso(c, reglas("10.5")))
+        assertEquals(Estado.PERDIDO, Calculadora.estadoCurso(c, reglas("10.5")))
     }
 
     @Test
@@ -68,7 +68,7 @@ class CalculadoraTest {
             unidad(2, "30", eval(2, "100", null)),
         )
         assertEquals(ResultadoNecesario.Imposible, Calculadora.notaNecesaria(c, 2, emptyMap(), reglas("10.5")))
-        assertEquals(Estado.DESAPROBADO, Calculadora.estadoCurso(c, reglas("10.5")))
+        assertEquals(Estado.PERDIDO, Calculadora.estadoCurso(c, reglas("10.5")))
     }
 
     @Test
@@ -145,7 +145,7 @@ class CalculadoraTest {
         assertEquals("9.00", r.valor.toPlainString())
         // Sin hipotética (=0): 10.5 / 0.5 = 21 -> imposible
         assertEquals(ResultadoNecesario.Imposible, Calculadora.notaNecesaria(c, 2, emptyMap(), reglas("10.5")))
-        assertEquals(Estado.EN_CURSO, Calculadora.estadoCurso(c, reglas("10.5")))
+        assertEquals(Estado.SIN_DATOS, Calculadora.estadoCurso(c, reglas("10.5")))
     }
 
     @Test

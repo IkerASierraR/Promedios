@@ -23,13 +23,24 @@ import kotlinx.coroutines.flow.map
 import java.math.BigDecimal
 import javax.inject.Inject
 
-data class CursoResumen(val curso: Curso, val promedio: BigDecimal, val estado: Estado)
+data class CursoResumen(
+    val curso: Curso,
+    val promedio: BigDecimal,
+    val estado: Estado,
+    /** Nota que hace falta en todo lo pendiente; null si no aplica (ver [Calculadora.notaNecesariaEnPendientes]). */
+    val necesaria: BigDecimal?,
+)
 
 /** Promedio y estado de un curso. */
 class EvaluarCurso @Inject constructor() {
     operator fun invoke(curso: CursoCompleto, reglas: Reglas): CursoResumen {
         val calc = curso.aCalc()
-        return CursoResumen(curso.curso, Calculadora.promedioCurso(calc, reglas.escala), Calculadora.estadoCurso(calc, reglas))
+        return CursoResumen(
+            curso = curso.curso,
+            promedio = Calculadora.promedioCurso(calc, reglas.escala),
+            estado = Calculadora.estadoCurso(calc, reglas),
+            necesaria = Calculadora.notaNecesariaEnPendientes(calc, reglas),
+        )
     }
 }
 
@@ -57,6 +68,8 @@ class ObservarCiclo @Inject constructor(
 data class CursoDetalle(
     val curso: Curso,
     val unidades: List<UnidadConEvaluaciones>,
+    /** Promedio de cada unidad, por id. */
+    val promedios: Map<Long, BigDecimal>,
     val calc: CursoCalc,
     val promedio: BigDecimal,
     val estado: Estado,
@@ -88,6 +101,7 @@ class ObservarCurso @Inject constructor(
         return CursoDetalle(
             curso = curso.curso,
             unidades = curso.unidades,
+            promedios = calc.unidades.associate { it.id to Calculadora.promedioUnidad(it.evaluaciones, reglas.escala) },
             calc = calc,
             promedio = resumen.promedio,
             estado = resumen.estado,

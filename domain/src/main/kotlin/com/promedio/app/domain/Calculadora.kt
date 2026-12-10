@@ -39,17 +39,51 @@ object Calculadora {
     /** R11: comparación exacta. */
     fun aprueba(promedio: BigDecimal, aprobatoriaMil: Long): Boolean = promedio >= dec(aprobatoriaMil)
 
-    /** El mejor promedio posible: todas las pendientes con la nota máxima. */
-    fun promedioMaximo(curso: CursoCalc, escala: Escala): BigDecimal =
-        promedioCurso(curso.unidades.map { u ->
-            u.copy(evaluaciones = u.evaluaciones.map { e -> if (e.pendiente) e.copy(notaMil = escala.maxMil) else e })
-        }, escala)
+    /** Lo ya calificado y lo que falta, en pesos efectivos sobre el curso (0..1). */
+    private class Avance(val aportes: BigDecimal, val pesoConNota: BigDecimal, val pesoPendiente: BigDecimal)
 
-    /** R12. */
-    fun estadoCurso(curso: CursoCalc, reglas: Reglas): Estado = when {
-        aprueba(promedioCurso(curso, reglas.escala), reglas.aprobatoriaMil) -> Estado.APROBADO
-        !aprueba(promedioMaximo(curso, reglas.escala), reglas.aprobatoriaMil) -> Estado.DESAPROBADO
-        else -> Estado.EN_CURSO
+    private fun avance(curso: CursoCalc): Avance {
+        var aportes = BigDecimal.ZERO
+        var conNota = BigDecimal.ZERO
+        var pendiente = BigDecimal.ZERO
+        for (u in curso.unidades) for (e in u.evaluaciones) {
+            val peso = pesoEfectivo(u, e)
+            if (e.notaMil == null) {
+                pendiente += peso
+            } else {
+                aportes += dec(e.notaMil).multiply(peso)
+                conNota += peso
+            }
+        }
+        return Avance(aportes, conNota, pendiente)
+    }
+
+    /** R12. Todas las comparaciones son exactas, sin divisiones. */
+    fun estadoCurso(curso: CursoCalc, reglas: Reglas): Estado {
+        val a = avance(curso)
+        val meta = dec(reglas.aprobatoriaMil)
+        fun conPendientesEn(notaMil: Long) = a.aportes + dec(notaMil).multiply(a.pesoPendiente)
+        return when {
+            a.pesoConNota.signum() == 0 -> Estado.SIN_DATOS
+            conPendientesEn(reglas.escala.minMil) >= meta -> Estado.APROBADO
+            conPendientesEn(reglas.escala.maxMil) < meta -> Estado.PERDIDO
+            // aportes + (aportes / pesoConNota) × pesoPendiente >= meta
+            a.aportes.multiply(a.pesoConNota + a.pesoPendiente) >= meta.multiply(a.pesoConNota) -> Estado.EN_CAMINO
+            else -> Estado.EN_RIESGO
+        }
+    }
+
+    /**
+     * La misma nota en todo lo pendiente que alcanza justo para aprobar, hacia arriba a 2 decimales (R5).
+     * null si no queda nada pendiente, si ya aprobó o si ya no alcanza.
+     */
+    fun notaNecesariaEnPendientes(curso: CursoCalc, reglas: Reglas): BigDecimal? {
+        val a = avance(curso)
+        if (a.pesoPendiente.signum() == 0) return null
+        val faltante = dec(reglas.aprobatoriaMil) - a.aportes
+        if (faltante <= dec(reglas.escala.minMil).multiply(a.pesoPendiente)) return null
+        if (faltante > dec(reglas.escala.maxMil).multiply(a.pesoPendiente)) return null
+        return faltante.divide(a.pesoPendiente, 2, RoundingMode.UP)
     }
 
     /**

@@ -45,8 +45,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.promedio.app.domain.Calculadora
 import com.promedio.app.domain.CursoCalc
+import com.promedio.app.domain.Reglas
 import com.promedio.app.domain.DecimalParser
 import com.promedio.app.domain.ResultadoNecesario
 import com.promedio.app.ui.LocalReglas
@@ -61,7 +61,11 @@ import com.promedio.app.ui.theme.LocalColoresEstado
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NecesitoSheet(curso: CursoCalc, onCerrar: () -> Unit) {
+fun NecesitoSheet(
+    curso: CursoCalc,
+    calcular: (CursoCalc, Long, Map<Long, Long>, Reglas) -> ResultadoNecesario,
+    onCerrar: () -> Unit,
+) {
     val pendientes = remember(curso) {
         curso.unidades.flatMap { u -> u.evaluaciones.filter { it.pendiente }.map { u to it } }
     }
@@ -107,7 +111,7 @@ fun NecesitoSheet(curso: CursoCalc, onCerrar: () -> Unit) {
                 }.toMap()
                 val nombreObjetivo = pendientes.first { it.second.id == objetivo }.second.nombre
                 ResultadoNecesarioBloque(
-                    Calculadora.notaNecesaria(curso, objetivo, hipoteticas, reglas),
+                    calcular(curso, objetivo, hipoteticas, reglas),
                     nombreObjetivo,
                 )
             }

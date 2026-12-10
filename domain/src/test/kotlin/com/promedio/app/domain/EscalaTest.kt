@@ -49,7 +49,6 @@ class EscalaTest {
         // 50% con 6 y 50% pendiente (1) -> 3.5
         val c = curso(50_000L to 6_000L, 50_000L to null)
         assertEquals(0, BigDecimal("3.5").compareTo(Calculadora.promedioCurso(c, chilena)))
-        assertEquals(0, BigDecimal("6.5").compareTo(Calculadora.promedioMaximo(c, chilena)))
     }
 
     @Test
