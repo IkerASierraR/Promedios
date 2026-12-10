@@ -79,6 +79,7 @@ import com.promedio.app.domain.DecimalParser
 import com.promedio.app.domain.Estado
 import com.promedio.app.ui.CursoViewModel
 import com.promedio.app.ui.FotoEstado
+import com.promedio.app.ui.LocalReglas
 import com.promedio.app.ui.componentes.AdvertenciaBanner
 import com.promedio.app.ui.componentes.BottomSheetForm
 import com.promedio.app.ui.componentes.CampoDecimal
@@ -198,7 +199,7 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
-                    EncabezadoCurso(ui.promedio, ui.estado, ui.aprobatoriaMil, ui.soloLectura)
+                    EncabezadoCurso(ui.promedio, ui.estado, ui.soloLectura)
                 }
                 if (ui.tienePendientes) {
                     item { BotonNecesito { necesito = true } }
@@ -267,15 +268,16 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
     }
 
     if (necesito && detalle != null && detalle.tienePendientes) {
-        NecesitoSheet(curso = detalle.calc, aprobatoriaMil = detalle.aprobatoriaMil, onCerrar = { necesito = false })
+        NecesitoSheet(curso = detalle.calc, onCerrar = { necesito = false })
     }
 }
 
-/** Bloque protagonista: promedio grande sobre tinta y regla 0–20 con la marca aprobatoria. */
+/** Bloque protagonista: promedio grande sobre tinta y regla de la escala con la marca aprobatoria. */
 @Composable
-private fun EncabezadoCurso(promedio: BigDecimal, estado: Estado, aprobatoriaMil: Long, soloLectura: Boolean) {
+private fun EncabezadoCurso(promedio: BigDecimal, estado: Estado, soloLectura: Boolean) {
     val c = LocalColoresEstado.current
     val tinta = c.sobreTinta
+    val reglas = LocalReglas.current
     Column(
         Modifier
             .fillMaxWidth()
@@ -290,21 +292,20 @@ private fun EncabezadoCurso(promedio: BigDecimal, estado: Estado, aprobatoriaMil
         PromedioGrande(promedio, color = tinta)
         ReglaAprobatoria(
             promedio = promedio,
-            aprobatoriaMil = aprobatoriaMil,
             colorRelleno = c.resaltador,
             colorPista = tinta.copy(alpha = 0.18f),
             colorMarca = tinta,
         )
         Row(Modifier.fillMaxWidth()) {
-            Text("0", style = MaterialTheme.typography.labelMedium.merge(EstiloNumero), color = tinta.copy(alpha = 0.6f))
+            Text(reglas.escala.minima, style = MaterialTheme.typography.labelMedium.merge(EstiloNumero), color = tinta.copy(alpha = 0.6f))
             Spacer(Modifier.weight(1f))
             Text(
-                "Aprobatoria ${DecimalParser.formatear(aprobatoriaMil)}",
+                "Aprobatoria ${DecimalParser.formatear(reglas.aprobatoriaMil)}",
                 style = MaterialTheme.typography.labelMedium.merge(EstiloNumero),
                 color = tinta.copy(alpha = 0.85f),
             )
             Spacer(Modifier.weight(1f))
-            Text("20", style = MaterialTheme.typography.labelMedium.merge(EstiloNumero), color = tinta.copy(alpha = 0.6f))
+            Text(reglas.escala.maxima, style = MaterialTheme.typography.labelMedium.merge(EstiloNumero), color = tinta.copy(alpha = 0.6f))
         }
         if (soloLectura) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -343,7 +344,7 @@ private fun UnidadCard(
 ) {
     var expandida by rememberSaveable(u.unidad.id) { mutableStateOf(true) }
     val giro by animateFloatAsState(if (expandida) 180f else 0f, label = "giro")
-    val promedio = Calculadora.promedioUnidad(u.evaluaciones.map { it.aCalc() })
+    val promedio = Calculadora.promedioUnidad(u.evaluaciones.map { it.aCalc() }, LocalReglas.current.escala)
     val esquema = MaterialTheme.colorScheme
     Tarjeta {
         Column {
@@ -577,14 +578,17 @@ private fun FormEvaluacion(
     var pct by remember { mutableStateOf(eval?.porcentajeMil?.let { DecimalParser.formatearCorto(it) } ?: "") }
     var nota by remember { mutableStateOf(eval?.notaMil?.let { DecimalParser.formatearCorto(it) } ?: "") }
     val pctMil = valorDecimal(pct, DecimalParser::parsearPorcentaje)
-    val notaValida = nota.isBlank() || valorDecimal(nota, DecimalParser::parsearNota) != null
+    val escala = LocalReglas.current.escala
+    val parsearNota = { t: String -> DecimalParser.parsearNota(t, escala) }
+    val notaMil = valorDecimal(nota, parsearNota)
+    val notaValida = nota.isBlank() || notaMil != null
     BottomSheetForm(
         titulo = if (eval == null) "Nueva evaluación" else "Editar evaluación",
         icono = Icons.AutoMirrored.Outlined.Assignment,
         puedeGuardar = nombre.isNotBlank() && pctMil != null && notaValida,
         onGuardar = {
             if (pctMil != null) {
-                onGuardar(nombre, pctMil, if (nota.isBlank()) null else valorDecimal(nota, DecimalParser::parsearNota))
+                onGuardar(nombre, pctMil, notaMil)
             }
         },
         onCerrar = onCerrar,
@@ -598,10 +602,10 @@ private fun FormEvaluacion(
             error = errorDecimal(pct, DecimalParser::parsearPorcentaje),
         )
         CampoDecimal(
-            nota, { nota = it }, "Nota (vacío = pendiente)",
+            nota, { nota = it }, "Nota de ${escala.minima} a ${escala.maxima} (vacío = pendiente)",
             placeholder = "—",
             icono = Icons.Outlined.Grade,
-            error = errorDecimal(nota, DecimalParser::parsearNota),
+            error = errorDecimal(nota, parsearNota),
         )
     }
 }

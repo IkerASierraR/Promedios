@@ -42,25 +42,27 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.promedio.app.domain.Tema
-import com.promedio.app.domain.DecimalParser
+import com.promedio.app.domain.Reglas
 import com.promedio.app.ui.AjustesViewModel
+import com.promedio.app.ui.BorradorReglas
+import com.promedio.app.ui.EditorReglas
+import com.promedio.app.ui.LocalReglas
+import com.promedio.app.ui.componentes.DialogoConfirmar
 import com.promedio.app.ui.HistorialViewModel
-import com.promedio.app.ui.componentes.CampoDecimal
 import com.promedio.app.ui.componentes.EstadoVacio
 import com.promedio.app.ui.componentes.Tarjeta
-import com.promedio.app.ui.componentes.errorDecimal
-import com.promedio.app.ui.componentes.valorDecimal
 
 /** 3.6 Historial de ciclos cerrados. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -125,15 +127,6 @@ fun HistorialScreen(onAbrirCiclo: (Long) -> Unit) {
 fun AjustesScreen() {
     val vm: AjustesViewModel = hiltViewModel()
     val ajustes by vm.ajustes.collectAsStateWithLifecycle()
-    var texto by rememberSaveable { mutableStateOf<String?>(null) }
-    var guardado by rememberSaveable { mutableStateOf(false) }
-
-    // Cargar el valor actual una sola vez.
-    LaunchedEffect(ajustes?.notaAprobatoriaMil) {
-        val actual = ajustes?.notaAprobatoriaMil
-        if (texto == null && actual != null) texto = DecimalParser.formatearCorto(actual)
-    }
-
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -150,33 +143,7 @@ fun AjustesScreen() {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Tarjeta {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TituloSeccion(Icons.Outlined.Grade, "Nota aprobatoria")
-                    val t = texto ?: ""
-                    val valor = valorDecimal(t, DecimalParser::parsearNota)
-                    CampoDecimal(
-                        valor = t,
-                        onCambio = { texto = it; guardado = false },
-                        etiqueta = "Nota aprobatoria",
-                        icono = Icons.Outlined.Grade,
-                        error = errorDecimal(t, DecimalParser::parsearNota),
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Button(
-                            onClick = { valor?.let { vm.guardarNotaAprobatoria(it); guardado = true } },
-                            enabled = valor != null && valor != ajustes?.notaAprobatoriaMil,
-                        ) { Text("Guardar") }
-                        if (guardado) {
-                            Text(
-                                "Guardado",
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(start = 12.dp),
-                            )
-                        }
-                    }
-                }
-            }
+            TarjetaReglas(vm)
 
             Tarjeta {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -228,6 +195,61 @@ fun AjustesScreen() {
                 )
             }
         }
+    }
+}
+
+/** Escala y nota aprobatoria. Las notas guardadas no se convierten: si alguna queda fuera, se avisa. */
+@Composable
+private fun TarjetaReglas(vm: AjustesViewModel) {
+    val actuales = LocalReglas.current
+    val borrador = rememberSaveable(saver = BorradorReglas.Guardado) { BorradorReglas(actuales) }
+    var guardado by rememberSaveable { mutableStateOf(false) }
+    var fuera by rememberSaveable { mutableStateOf(0) }
+    val alcance = rememberCoroutineScope()
+    val nuevas = borrador.reglas
+
+    fun guardar(r: Reglas) {
+        vm.guardarReglas(r)
+        guardado = true
+        fuera = 0
+    }
+
+    Tarjeta {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            TituloSeccion(Icons.Outlined.Grade, "Calificación")
+            EditorReglas(borrador) { guardado = false }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Button(
+                    onClick = {
+                        nuevas?.let { r ->
+                            alcance.launch {
+                                val n = if (r.escala == actuales.escala) 0 else vm.notasFuera(r.escala)
+                                if (n == 0) guardar(r) else fuera = n
+                            }
+                        }
+                    },
+                    enabled = nuevas != null && nuevas != actuales,
+                ) { Text("Guardar") }
+                if (guardado) {
+                    Text(
+                        "Guardado",
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(start = 12.dp),
+                    )
+                }
+            }
+        }
+    }
+    if (fuera > 0 && nuevas != null) {
+        DialogoConfirmar(
+            titulo = "¿Cambiar la escala?",
+            mensaje = (if (fuera == 1) "1 nota guardada queda" else "$fuera notas guardadas quedan") +
+                " fuera de ${nuevas.escala}. Las notas no se convierten: tendrás que corregirlas a mano.",
+            textoConfirmar = "Cambiar escala",
+            icono = Icons.Outlined.Grade,
+            onConfirmar = { guardar(nuevas) },
+            onCancelar = { fuera = 0 },
+        )
     }
 }
 

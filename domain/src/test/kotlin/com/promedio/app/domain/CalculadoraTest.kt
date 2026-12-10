@@ -9,6 +9,9 @@ import java.math.BigDecimal
 
 class CalculadoraTest {
 
+    private val escala = Escala.PREDETERMINADA
+    private fun reglas(aprobatoria: String) = Reglas(escala, mil(aprobatoria))
+
     private fun mil(texto: String): Long = DecimalParser.aMilesimas(texto)!!
 
     private fun eval(id: Long, pct: String, nota: String?) =
@@ -25,9 +28,9 @@ class CalculadoraTest {
     fun promedioUnidad_practica40_examen60() {
         // Unidad 1 (40%): Práctica 40% = 12, Examen 60% = 14 -> 13.20
         val u = unidad(1, "40", eval(1, "40", "12"), eval(2, "60", "14"))
-        assertEquals("13.20", DecimalParser.formatearTruncado(Calculadora.promedioUnidad(u.evaluaciones)))
+        assertEquals("13.20", DecimalParser.formatearTruncado(Calculadora.promedioUnidad(u.evaluaciones, escala)))
         // Aporte al curso: 13.2 * 40% = 5.28
-        assertEquals(0, BigDecimal("5.28").compareTo(Calculadora.promedioCurso(curso(u))))
+        assertEquals(0, BigDecimal("5.28").compareTo(Calculadora.promedioCurso(curso(u), escala)))
     }
 
     @Test
@@ -37,11 +40,11 @@ class CalculadoraTest {
             unidad(1, "50", eval(1, "100", "10.49")),
             unidad(2, "50", eval(2, "100", "10.5")),
         )
-        val prom = Calculadora.promedioCurso(c)
+        val prom = Calculadora.promedioCurso(c, escala)
         assertEquals(0, BigDecimal("10.495").compareTo(prom))
         assertEquals("10.49", DecimalParser.formatearTruncado(prom))
         assertFalse(Calculadora.aprueba(prom, mil("10.5")))
-        assertEquals(Estado.DESAPROBADO, Calculadora.estadoCurso(c, mil("10.5")))
+        assertEquals(Estado.DESAPROBADO, Calculadora.estadoCurso(c, reglas("10.5")))
     }
 
     @Test
@@ -52,7 +55,7 @@ class CalculadoraTest {
             unidad(2, "40", eval(2, "25", "0"), eval(3, "75", null)),
         )
         assertEquals(0, BigDecimal("0.3").compareTo(Calculadora.pesoEfectivo(c.unidades[1], c.unidades[1].evaluaciones[1])))
-        val r = Calculadora.notaNecesaria(c, 3, emptyMap(), mil("10.5"))
+        val r = Calculadora.notaNecesaria(c, 3, emptyMap(), reglas("10.5"))
         assertTrue(r is ResultadoNecesario.Necesita)
         assertEquals("11.00", (r as ResultadoNecesario.Necesita).valor.toPlainString())
     }
@@ -64,8 +67,8 @@ class CalculadoraTest {
             unidad(1, "70", eval(1, "100", "0")),
             unidad(2, "30", eval(2, "100", null)),
         )
-        assertEquals(ResultadoNecesario.Imposible, Calculadora.notaNecesaria(c, 2, emptyMap(), mil("10.5")))
-        assertEquals(Estado.DESAPROBADO, Calculadora.estadoCurso(c, mil("10.5")))
+        assertEquals(ResultadoNecesario.Imposible, Calculadora.notaNecesaria(c, 2, emptyMap(), reglas("10.5")))
+        assertEquals(Estado.DESAPROBADO, Calculadora.estadoCurso(c, reglas("10.5")))
     }
 
     @Test
@@ -74,14 +77,14 @@ class CalculadoraTest {
             unidad(1, "70", eval(1, "100", "16")), // 11.2
             unidad(2, "30", eval(2, "100", null)),
         )
-        assertEquals(ResultadoNecesario.YaAprobado, Calculadora.notaNecesaria(c, 2, emptyMap(), mil("10.5")))
-        assertEquals(Estado.APROBADO, Calculadora.estadoCurso(c, mil("10.5")))
+        assertEquals(ResultadoNecesario.YaAprobado, Calculadora.notaNecesaria(c, 2, emptyMap(), reglas("10.5")))
+        assertEquals(Estado.APROBADO, Calculadora.estadoCurso(c, reglas("10.5")))
         // Exactamente igual a la aprobatoria también es YaAprobado (necesaria = 0)
         val c2 = curso(
             unidad(1, "70", eval(1, "100", "15")), // 10.5
             unidad(2, "30", eval(2, "100", null)),
         )
-        assertEquals(ResultadoNecesario.YaAprobado, Calculadora.notaNecesaria(c2, 2, emptyMap(), mil("10.5")))
+        assertEquals(ResultadoNecesario.YaAprobado, Calculadora.notaNecesaria(c2, 2, emptyMap(), reglas("10.5")))
     }
 
     @Test
@@ -89,7 +92,7 @@ class CalculadoraTest {
         val c = curso(
             unidad(1, "100", eval(1, "100", "10"), eval(2, "0", null)),
         )
-        assertEquals(ResultadoNecesario.PesoCero, Calculadora.notaNecesaria(c, 2, emptyMap(), mil("10.5")))
+        assertEquals(ResultadoNecesario.PesoCero, Calculadora.notaNecesaria(c, 2, emptyMap(), reglas("10.5")))
     }
 
     @Test
@@ -103,7 +106,7 @@ class CalculadoraTest {
         assertTrue(adv.any { it is Advertencia.PorcentajesUnidades && it.sumaMil == 90_000L })
         assertTrue(adv.any { it is Advertencia.PorcentajesEvaluaciones && it.sumaMil == 90_000L })
         // Sin normalizar: 20*50% + (20*90%)*40% = 10 + 7.2 = 17.2
-        assertEquals(0, BigDecimal("17.2").compareTo(Calculadora.promedioCurso(c)))
+        assertEquals(0, BigDecimal("17.2").compareTo(Calculadora.promedioCurso(c, escala)))
         assertTrue(Advertencia.PorcentajesUnidades("Curso", 90_000L).mensaje().contains("90%"))
     }
 
@@ -112,10 +115,10 @@ class CalculadoraTest {
         assertEquals(10_500L, DecimalParser.aMilesimas("10,5"))
         assertEquals(10_500L, DecimalParser.aMilesimas("10.5"))
         assertNull(DecimalParser.aMilesimas("10.555"))
-        assertTrue(DecimalParser.parsearNota("10.555") is DecimalParser.Resultado.Error)
-        assertEquals(DecimalParser.Resultado.Error("Máximo 2 decimales"), DecimalParser.parsearNota("10,555"))
+        assertTrue(DecimalParser.parsearNota("10.555", escala) is DecimalParser.Resultado.Error)
+        assertEquals(DecimalParser.Resultado.Error("Máximo 2 decimales"), DecimalParser.parsearNota("10,555", escala))
         assertEquals(10_550L, DecimalParser.aMilesimas("10.55"))
-        assertEquals(DecimalParser.Resultado.Ok(10_500L), DecimalParser.parsearNota("10,5"))
+        assertEquals(DecimalParser.Resultado.Ok(10_500L), DecimalParser.parsearNota("10,5", escala))
     }
 
     // --- Casos adicionales ---
@@ -127,7 +130,7 @@ class CalculadoraTest {
             unidad(1, "70", eval(1, "100", "10")),
             unidad(2, "30", eval(2, "100", null)),
         )
-        val r = Calculadora.notaNecesaria(c, 2, emptyMap(), mil("10.5")) as ResultadoNecesario.Necesita
+        val r = Calculadora.notaNecesaria(c, 2, emptyMap(), reglas("10.5")) as ResultadoNecesario.Necesita
         assertEquals("11.67", r.valor.toPlainString())
     }
 
@@ -138,21 +141,21 @@ class CalculadoraTest {
             unidad(1, "50", eval(1, "100", null)),
             unidad(2, "50", eval(2, "100", null)),
         )
-        val r = Calculadora.notaNecesaria(c, 2, mapOf(1L to mil("12")), mil("10.5")) as ResultadoNecesario.Necesita
+        val r = Calculadora.notaNecesaria(c, 2, mapOf(1L to mil("12")), reglas("10.5")) as ResultadoNecesario.Necesita
         assertEquals("9.00", r.valor.toPlainString())
         // Sin hipotética (=0): 10.5 / 0.5 = 21 -> imposible
-        assertEquals(ResultadoNecesario.Imposible, Calculadora.notaNecesaria(c, 2, emptyMap(), mil("10.5")))
-        assertEquals(Estado.EN_CURSO, Calculadora.estadoCurso(c, mil("10.5")))
+        assertEquals(ResultadoNecesario.Imposible, Calculadora.notaNecesaria(c, 2, emptyMap(), reglas("10.5")))
+        assertEquals(Estado.EN_CURSO, Calculadora.estadoCurso(c, reglas("10.5")))
     }
 
     @Test
     fun parser_rangosYFormatos() {
-        assertTrue(DecimalParser.parsearNota("20.001") is DecimalParser.Resultado.Error)
-        assertTrue(DecimalParser.parsearNota("") is DecimalParser.Resultado.Error)
-        assertTrue(DecimalParser.parsearNota("abc") is DecimalParser.Resultado.Error)
+        assertTrue(DecimalParser.parsearNota("20.001", escala) is DecimalParser.Resultado.Error)
+        assertTrue(DecimalParser.parsearNota("", escala) is DecimalParser.Resultado.Error)
+        assertTrue(DecimalParser.parsearNota("abc", escala) is DecimalParser.Resultado.Error)
         assertTrue(DecimalParser.parsearPorcentaje("100.001") is DecimalParser.Resultado.Error)
-        assertEquals(DecimalParser.Resultado.Ok(20_000L), DecimalParser.parsearNota("20"))
-        assertEquals(DecimalParser.Resultado.Ok(0L), DecimalParser.parsearNota("0"))
+        assertEquals(DecimalParser.Resultado.Ok(20_000L), DecimalParser.parsearNota("20", escala))
+        assertEquals(DecimalParser.Resultado.Ok(0L), DecimalParser.parsearNota("0", escala))
         assertEquals(12_000L, DecimalParser.aMilesimas("12."))
         assertEquals("10.50", DecimalParser.formatear(10_500))
         assertEquals("11.75", DecimalParser.formatear(11_750))

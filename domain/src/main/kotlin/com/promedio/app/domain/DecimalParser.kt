@@ -13,7 +13,6 @@ object DecimalParser {
     private val PATRON = Regex("""^\d{1,6}([.,]\d{0,2})?$""")
     private val DEMASIADOS_DECIMALES = Regex("""^\d+[.,]\d{3,}$""")
 
-    const val NOTA_MAX_MIL = 20_000L
     const val PORCENTAJE_MAX_MIL = 100_000L
 
     sealed interface Resultado {
@@ -41,7 +40,7 @@ object DecimalParser {
         return Resultado.Ok(mil)
     }
 
-    fun parsearNota(texto: String) = parsear(texto, 0, NOTA_MAX_MIL, "La nota")
+    fun parsearNota(texto: String, escala: Escala) = parsear(texto, escala.minMil, escala.maxMil, "La nota")
     fun parsearPorcentaje(texto: String) = parsear(texto, 0, PORCENTAJE_MAX_MIL, "El porcentaje")
 
     /** 10500 -> "10.50" (trunca si hubiera un tercer decimal). */

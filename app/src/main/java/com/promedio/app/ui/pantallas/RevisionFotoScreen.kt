@@ -425,7 +425,7 @@ private fun CampoNumero(
 ) {
     CampoCompacto(
         valor,
-        { nuevo -> if (nuevo.length <= 5 && nuevo.all { it.isDigit() || it == '.' || it == ',' }) onCambio(nuevo) },
+        { nuevo -> if (nuevo.length <= 6 && nuevo.all { it.isDigit() || it == '.' || it == ',' }) onCambio(nuevo) },
         descripcion,
         error = error,
         estilo = EstiloNumero.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),

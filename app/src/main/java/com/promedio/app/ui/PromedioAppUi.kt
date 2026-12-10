@@ -20,6 +20,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -68,8 +69,8 @@ fun PromedioAppUi() {
     PromedioTheme(tema = a?.tema ?: Tema.SISTEMA, colorDinamico = a?.colorDinamico ?: false) {
         when {
             a == null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-            a.notaAprobatoriaMil == null -> PrimerArranqueScreen(onGuardar = { vm.guardarNotaAprobatoria(it) })
-            else -> NavegacionPrincipal()
+            a.notaAprobatoriaMil == null -> PrimerArranqueScreen(onGuardar = { vm.guardarReglas(it) })
+            else -> CompositionLocalProvider(LocalReglas provides a.reglas) { NavegacionPrincipal() }
         }
     }
 }

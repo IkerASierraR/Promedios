@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Calculate
-import androidx.compose.material.icons.outlined.Grade
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.automirrored.outlined.TrendingUp
@@ -31,23 +30,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.promedio.app.domain.DecimalParser
-import com.promedio.app.ui.componentes.CampoDecimal
-import com.promedio.app.ui.componentes.errorDecimal
-import com.promedio.app.ui.componentes.valorDecimal
+import com.promedio.app.domain.Escala
+import com.promedio.app.domain.Reglas
+import com.promedio.app.ui.BorradorReglas
+import com.promedio.app.ui.EditorReglas
 
-/** 3.1 Primer arranque: nota aprobatoria obligatoria (R20). */
+/** 3.1 Primer arranque: escala y nota aprobatoria obligatorias (R20). */
 @Composable
-fun PrimerArranqueScreen(onGuardar: (Long) -> Unit) {
-    var texto by rememberSaveable { mutableStateOf("") }
-    val valor = valorDecimal(texto, DecimalParser::parsearNota)
+fun PrimerArranqueScreen(onGuardar: (Reglas) -> Unit) {
+    val borrador = rememberSaveable(saver = BorradorReglas.Guardado) {
+        BorradorReglas(Escala.PREDETERMINADA.minima, Escala.PREDETERMINADA.maxima, "")
+    }
+    val reglas = borrador.reglas
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             Modifier
@@ -71,23 +68,15 @@ fun PrimerArranqueScreen(onGuardar: (Long) -> Unit) {
                 Punto(Icons.Outlined.Calculate, "La nota que te falta, al instante")
                 Punto(Icons.Outlined.Lock, "Todo se guarda solo en tu celular")
             }
-            CampoDecimal(
-                valor = texto,
-                onCambio = { texto = it },
-                etiqueta = "Nota aprobatoria",
-                placeholder = "10.5",
-                icono = Icons.Outlined.Grade,
-                error = errorDecimal(texto, DecimalParser::parsearNota),
-                imeAction = ImeAction.Done,
-            )
+            EditorReglas(borrador)
             Text(
-                "Puedes cambiarla luego en Ajustes.",
+                "Puedes cambiarlas luego en Ajustes.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Button(
-                onClick = { valor?.let(onGuardar) },
-                enabled = valor != null,
+                onClick = { reglas?.let(onGuardar) },
+                enabled = reglas != null,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(18.dp),
             ) { Text("Guardar y empezar", style = MaterialTheme.typography.titleMedium) }

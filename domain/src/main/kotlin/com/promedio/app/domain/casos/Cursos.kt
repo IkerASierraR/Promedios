@@ -7,6 +7,7 @@ import com.promedio.app.domain.Curso
 import com.promedio.app.domain.CursoCalc
 import com.promedio.app.domain.CursoCompleto
 import com.promedio.app.domain.Estado
+import com.promedio.app.domain.Reglas
 import com.promedio.app.domain.RepositorioAcademico
 import com.promedio.app.domain.RepositorioAjustes
 import com.promedio.app.domain.ResultadoNecesario
@@ -25,9 +26,9 @@ data class CursoResumen(val curso: Curso, val promedio: BigDecimal, val estado: 
 
 /** Promedio y estado de un curso. */
 class EvaluarCurso @Inject constructor() {
-    operator fun invoke(curso: CursoCompleto, aprobatoriaMil: Long): CursoResumen {
+    operator fun invoke(curso: CursoCompleto, reglas: Reglas): CursoResumen {
         val calc = curso.aCalc()
-        return CursoResumen(curso.curso, Calculadora.promedioCurso(calc), Calculadora.estadoCurso(calc, aprobatoriaMil))
+        return CursoResumen(curso.curso, Calculadora.promedioCurso(calc, reglas.escala), Calculadora.estadoCurso(calc, reglas))
     }
 }
 
@@ -42,11 +43,11 @@ class ObservarCiclo @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(cicloId: Long?): Flow<CicloDetalle?> {
         val ciclos = if (cicloId == null) academico.cicloActivo() else academico.ciclo(cicloId)
-        return combine(ciclos, ajustes.ajustes) { ciclo, a -> ciclo to (a.notaAprobatoriaMil ?: 0L) }
-            .flatMapLatest { (ciclo, aprobatoria) ->
+        return combine(ciclos, ajustes.ajustes) { ciclo, a -> ciclo to a.reglas }
+            .flatMapLatest { (ciclo, reglas) ->
                 if (ciclo == null) flowOf(null)
                 else academico.cursosDeCiclo(ciclo.id).map { lista ->
-                    CicloDetalle(ciclo, lista.map { evaluar(it, aprobatoria) })
+                    CicloDetalle(ciclo, lista.map { evaluar(it, reglas) })
                 }
             }
     }
@@ -59,7 +60,7 @@ data class CursoDetalle(
     val promedio: BigDecimal,
     val estado: Estado,
     val advertencias: List<Advertencia>,
-    val aprobatoriaMil: Long,
+    val reglas: Reglas,
     /** El ciclo está cerrado. */
     val soloLectura: Boolean,
     val tienePendientes: Boolean,
@@ -73,15 +74,15 @@ class ObservarCurso @Inject constructor(
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(cursoId: Long): Flow<CursoDetalle?> =
-        combine(academico.curso(cursoId), ajustes.ajustes) { curso, a -> curso to (a.notaAprobatoriaMil ?: 0L) }
-            .flatMapLatest { (curso, aprobatoria) ->
+        combine(academico.curso(cursoId), ajustes.ajustes) { curso, a -> curso to a.reglas }
+            .flatMapLatest { (curso, reglas) ->
                 if (curso == null) flowOf(null)
-                else academico.ciclo(curso.curso.cicloId).map { construir(curso, aprobatoria, it?.activo != true) }
+                else academico.ciclo(curso.curso.cicloId).map { construir(curso, reglas, it?.activo != true) }
             }
 
-    private fun construir(curso: CursoCompleto, aprobatoriaMil: Long, soloLectura: Boolean): CursoDetalle {
+    private fun construir(curso: CursoCompleto, reglas: Reglas, soloLectura: Boolean): CursoDetalle {
         val calc = curso.aCalc()
-        val resumen = evaluar(curso, aprobatoriaMil)
+        val resumen = evaluar(curso, reglas)
         return CursoDetalle(
             curso = curso.curso,
             unidades = curso.unidades,
@@ -89,7 +90,7 @@ class ObservarCurso @Inject constructor(
             promedio = resumen.promedio,
             estado = resumen.estado,
             advertencias = Calculadora.validarPorcentajes(calc),
-            aprobatoriaMil = aprobatoriaMil,
+            reglas = reglas,
             soloLectura = soloLectura,
             tienePendientes = Calculadora.tienePendientes(calc),
         )
@@ -102,8 +103,8 @@ class CalcularNotaNecesaria @Inject constructor() {
         curso: CursoCalc,
         objetivoId: Long,
         hipoteticas: Map<Long, Long>,
-        aprobatoriaMil: Long,
-    ): ResultadoNecesario = Calculadora.notaNecesaria(curso, objetivoId, hipoteticas, aprobatoriaMil)
+        reglas: Reglas,
+    ): ResultadoNecesario = Calculadora.notaNecesaria(curso, objetivoId, hipoteticas, reglas)
 }
 
 /** Nombre automático para una unidad nueva: "Unidad N" (N = siguiente número libre). */

@@ -11,6 +11,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.promedio.app.domain.Escala
 import com.promedio.app.domain.LectorDeFotos
 import com.promedio.app.domain.LectorTabla
 import com.promedio.app.domain.Palabra
@@ -36,18 +37,18 @@ class LectorFoto @Inject constructor(@ApplicationContext private val context: Co
         return FileProvider.getUriForFile(context, "${context.packageName}.fotos", File(carpeta, "foto.jpg")).toString()
     }
 
-    override suspend fun leer(uri: String): List<UnidadLeida> = try {
-        interpretar(Uri.parse(uri))
+    override suspend fun leer(uri: String, escala: Escala): List<UnidadLeida> = try {
+        interpretar(Uri.parse(uri), escala)
     } finally {
         carpeta.deleteRecursively()
     }
 
-    private suspend fun interpretar(uri: Uri): List<UnidadLeida> = withContext(Dispatchers.Default) {
+    private suspend fun interpretar(uri: Uri, escala: Escala): List<UnidadLeida> = withContext(Dispatchers.Default) {
         val texto = reconocer(cargar(uri))
         val lineas = texto.textBlocks.flatMap { it.lines }
         val angulos = lineas.filter { it.text.length >= 5 }.map { it.angle }.sorted()
         val angulo = angulos.getOrNull(angulos.size / 2) ?: 0f
-        LectorTabla.leer(lineas.flatMap { it.elements }.mapNotNull { it.aPalabra() }, angulo)
+        LectorTabla.leer(lineas.flatMap { it.elements }.mapNotNull { it.aPalabra() }, escala, angulo)
     }
 
     private fun Text.Element.aPalabra(): Palabra? {

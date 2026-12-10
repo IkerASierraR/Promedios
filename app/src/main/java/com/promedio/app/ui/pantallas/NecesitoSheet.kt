@@ -49,6 +49,7 @@ import com.promedio.app.domain.Calculadora
 import com.promedio.app.domain.CursoCalc
 import com.promedio.app.domain.DecimalParser
 import com.promedio.app.domain.ResultadoNecesario
+import com.promedio.app.ui.LocalReglas
 import com.promedio.app.ui.componentes.CampoDecimal
 import com.promedio.app.ui.componentes.errorDecimal
 import com.promedio.app.ui.componentes.valorDecimal
@@ -60,10 +61,12 @@ import com.promedio.app.ui.theme.LocalColoresEstado
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NecesitoSheet(curso: CursoCalc, aprobatoriaMil: Long, onCerrar: () -> Unit) {
+fun NecesitoSheet(curso: CursoCalc, onCerrar: () -> Unit) {
     val pendientes = remember(curso) {
         curso.unidades.flatMap { u -> u.evaluaciones.filter { it.pendiente }.map { u to it } }
     }
+    val reglas = LocalReglas.current
+    val parsearNota = { t: String -> DecimalParser.parsearNota(t, reglas.escala) }
     var objetivoId by remember { mutableStateOf(pendientes.firstOrNull()?.second?.id) }
     // Si la evaluación elegida dejó de estar pendiente, elegir otra.
     if (pendientes.none { it.second.id == objetivoId }) objetivoId = pendientes.firstOrNull()?.second?.id
@@ -90,7 +93,7 @@ fun NecesitoSheet(curso: CursoCalc, aprobatoriaMil: Long, onCerrar: () -> Unit) 
                 Column {
                     Text("¿Cuánto necesito?", style = MaterialTheme.typography.titleLarge)
                     Text(
-                        "Aprobatoria: ${DecimalParser.formatear(aprobatoriaMil)}",
+                        "Aprobatoria: ${DecimalParser.formatear(reglas.aprobatoriaMil)}",
                         style = MaterialTheme.typography.bodyMedium.merge(EstiloNumero),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -100,11 +103,11 @@ fun NecesitoSheet(curso: CursoCalc, aprobatoriaMil: Long, onCerrar: () -> Unit) 
             val objetivo = objetivoId
             if (objetivo != null) {
                 val hipoteticas = textos.mapNotNull { (id, t) ->
-                    valorDecimal(t, DecimalParser::parsearNota)?.let { id to it }
+                    valorDecimal(t, parsearNota)?.let { id to it }
                 }.toMap()
                 val nombreObjetivo = pendientes.first { it.second.id == objetivo }.second.nombre
                 ResultadoNecesarioBloque(
-                    Calculadora.notaNecesaria(curso, objetivo, hipoteticas, aprobatoriaMil),
+                    Calculadora.notaNecesaria(curso, objetivo, hipoteticas, reglas),
                     nombreObjetivo,
                 )
             }
@@ -142,8 +145,8 @@ fun NecesitoSheet(curso: CursoCalc, aprobatoriaMil: Long, onCerrar: () -> Unit) 
                         valor = t,
                         onCambio = { textos[e.id] = it },
                         etiqueta = "Nota supuesta · ${e.nombre} (${u.nombre})",
-                        placeholder = "0",
-                        error = errorDecimal(t, DecimalParser::parsearNota),
+                        placeholder = reglas.escala.minima,
+                        error = errorDecimal(t, parsearNota),
                     )
                 }
             }
@@ -164,6 +167,7 @@ fun NecesitoSheet(curso: CursoCalc, aprobatoriaMil: Long, onCerrar: () -> Unit) 
 private fun ResultadoNecesarioBloque(resultado: ResultadoNecesario, nombre: String) {
     val c = LocalColoresEstado.current
     val esquema = MaterialTheme.colorScheme
+    val escala = LocalReglas.current.escala
     data class Vista(val texto: androidx.compose.ui.text.AnnotatedString, val fondo: androidx.compose.ui.graphics.Color, val color: androidx.compose.ui.graphics.Color, val icono: ImageVector)
     val v = when (resultado) {
         is ResultadoNecesario.Necesita -> Vista(
@@ -177,9 +181,9 @@ private fun ResultadoNecesarioBloque(resultado: ResultadoNecesario, nombre: Stri
             c.tinta, c.sobreTinta, Icons.Rounded.TrackChanges,
         )
         ResultadoNecesario.Imposible ->
-            Vista(buildAnnotatedString { append("Ya no alcanza aunque saques 20") }, c.desaprobado.copy(alpha = 0.14f), c.desaprobado, Icons.Rounded.Block)
+            Vista(buildAnnotatedString { append("Ya no alcanza aunque saques ${escala.maxima}") }, c.desaprobado.copy(alpha = 0.14f), c.desaprobado, Icons.Rounded.Block)
         ResultadoNecesario.YaAprobado ->
-            Vista(buildAnnotatedString { append("Ya aprobaste aunque saques 0") }, c.aprobado.copy(alpha = 0.14f), c.aprobado, Icons.Rounded.CheckCircle)
+            Vista(buildAnnotatedString { append("Ya aprobaste aunque saques ${escala.minima}") }, c.aprobado.copy(alpha = 0.14f), c.aprobado, Icons.Rounded.CheckCircle)
         ResultadoNecesario.PesoCero ->
             Vista(buildAnnotatedString { append("Esta evaluación no tiene peso") }, esquema.surfaceContainerHigh, esquema.onSurfaceVariant, Icons.Rounded.RemoveCircleOutline)
     }

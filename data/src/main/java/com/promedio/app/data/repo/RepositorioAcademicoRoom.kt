@@ -11,6 +11,7 @@ import com.promedio.app.domain.Ciclo
 import com.promedio.app.domain.CicloConConteo
 import com.promedio.app.domain.Curso
 import com.promedio.app.domain.CursoCompleto
+import com.promedio.app.domain.Escala
 import com.promedio.app.domain.Evaluacion
 import com.promedio.app.domain.RepositorioAcademico
 import com.promedio.app.domain.Unidad
@@ -121,4 +122,6 @@ class RepositorioAcademicoRoom @Inject constructor(private val db: AppDatabase) 
     }
 
     override suspend fun eliminarEvaluacion(evaluacion: Evaluacion) = evaluaciones.eliminar(evaluacion.aEntidad())
+
+    override suspend fun contarNotasFuera(escala: Escala): Int = evaluaciones.contarFuera(escala.minMil, escala.maxMil)
 }

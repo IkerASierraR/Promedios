@@ -9,6 +9,8 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.promedio.app.domain.Ajustes
+import com.promedio.app.domain.Escala
+import com.promedio.app.domain.Reglas
 import com.promedio.app.domain.RepositorioAjustes
 import com.promedio.app.domain.Tema
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -26,6 +28,8 @@ class AjustesDataStore @Inject constructor(@ApplicationContext private val conte
     private object Claves {
         val NOTA_APROBATORIA = longPreferencesKey("notaAprobatoriaMil")
         val TEMA = stringPreferencesKey("tema")
+        val ESCALA_MIN = longPreferencesKey("escalaMinMil")
+        val ESCALA_MAX = longPreferencesKey("escalaMaxMil")
         val COLOR_DINAMICO = booleanPreferencesKey("colorDinamico")
     }
 
@@ -34,11 +38,20 @@ class AjustesDataStore @Inject constructor(@ApplicationContext private val conte
             notaAprobatoriaMil = p[Claves.NOTA_APROBATORIA],
             tema = Tema.desde(p[Claves.TEMA]),
             colorDinamico = p[Claves.COLOR_DINAMICO] ?: false,
+            // Quien viene de una versión anterior no tiene escala guardada: sigue en 0–20.
+            escala = Escala.crear(
+                p[Claves.ESCALA_MIN] ?: Escala.PREDETERMINADA.minMil,
+                p[Claves.ESCALA_MAX] ?: Escala.PREDETERMINADA.maxMil,
+            ) ?: Escala.PREDETERMINADA,
         )
     }
 
-    override suspend fun guardarNotaAprobatoria(milesimas: Long) {
-        context.dataStore.edit { it[Claves.NOTA_APROBATORIA] = milesimas }
+    override suspend fun guardarReglas(reglas: Reglas) {
+        context.dataStore.edit {
+            it[Claves.NOTA_APROBATORIA] = reglas.aprobatoriaMil
+            it[Claves.ESCALA_MIN] = reglas.escala.minMil
+            it[Claves.ESCALA_MAX] = reglas.escala.maxMil
+        }
     }
 
     override suspend fun guardarTema(tema: Tema) {

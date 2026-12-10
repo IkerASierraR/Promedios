@@ -51,11 +51,14 @@ interface RepositorioAcademico {
         notaMil: Long?,
     )
     suspend fun eliminarEvaluacion(evaluacion: Evaluacion)
+
+    /** Cuántas notas guardadas, de cualquier ciclo, no caben en [escala]. */
+    suspend fun contarNotasFuera(escala: Escala): Int
 }
 
 interface RepositorioAjustes {
     val ajustes: Flow<Ajustes>
-    suspend fun guardarNotaAprobatoria(milesimas: Long)
+    suspend fun guardarReglas(reglas: Reglas)
     suspend fun guardarTema(tema: Tema)
     suspend fun guardarColorDinamico(activo: Boolean)
 }
@@ -66,5 +69,5 @@ interface LectorDeFotos {
     fun uriParaCamara(): String
 
     /** Lee la imagen y borra los archivos temporales, haya salido bien o no. */
-    suspend fun leer(uri: String): List<UnidadLeida>
+    suspend fun leer(uri: String, escala: Escala): List<UnidadLeida>
 }

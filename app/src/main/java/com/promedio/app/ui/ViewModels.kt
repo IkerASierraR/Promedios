@@ -7,7 +7,9 @@ import com.promedio.app.domain.Ciclo
 import com.promedio.app.domain.CicloConConteo
 import com.promedio.app.domain.Curso
 import com.promedio.app.domain.Evaluacion
+import com.promedio.app.domain.Escala
 import com.promedio.app.domain.LectorDeFotos
+import com.promedio.app.domain.Reglas
 import com.promedio.app.domain.RepositorioAcademico
 import com.promedio.app.domain.RepositorioAjustes
 import com.promedio.app.domain.Tema
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -42,11 +45,17 @@ data class Carga<T>(val cargando: Boolean = true, val valor: T? = null)
 // ---------------- Ajustes / Primer arranque ----------------
 
 @HiltViewModel
-class AjustesViewModel @Inject constructor(private val repo: RepositorioAjustes) : ViewModel() {
+class AjustesViewModel @Inject constructor(
+    private val repo: RepositorioAjustes,
+    private val academico: RepositorioAcademico,
+) : ViewModel() {
     /** null mientras carga. */
     val ajustes: StateFlow<Ajustes?> = repo.ajustes.estado(this, null)
 
-    fun guardarNotaAprobatoria(mil: Long) = viewModelScope.launch { repo.guardarNotaAprobatoria(mil) }
+    fun guardarReglas(reglas: Reglas) = viewModelScope.launch { repo.guardarReglas(reglas) }
+
+    /** Notas ya guardadas que quedarían fuera de una escala nueva. */
+    suspend fun notasFuera(escala: Escala): Int = academico.contarNotasFuera(escala)
     fun guardarTema(tema: Tema) = viewModelScope.launch { repo.guardarTema(tema) }
     fun guardarColorDinamico(activo: Boolean) = viewModelScope.launch { repo.guardarColorDinamico(activo) }
 }
@@ -97,6 +106,7 @@ class CursoViewModel @AssistedInject constructor(
     @Assisted private val cursoId: Long,
     private val repo: RepositorioAcademico,
     private val lector: LectorDeFotos,
+    private val ajustes: RepositorioAjustes,
     private val sugerirNombre: SugerirNombreUnidad,
     observarCurso: ObservarCurso,
 ) : ViewModel() {
@@ -131,13 +141,14 @@ class CursoViewModel @AssistedInject constructor(
         _foto.value = FotoEstado.Leyendo
         viewModelScope.launch {
             _foto.value = try {
-                val leidas = lector.leer(uri)
+                val escala = ajustes.ajustes.first().escala
+                val leidas = lector.leer(uri, escala)
                 if (leidas.isEmpty()) {
                     FotoEstado.Fallo(
                         "No encontré unidades ni porcentajes. Prueba con una captura de pantalla o una foto más nítida y de frente.",
                     )
                 } else {
-                    FotoEstado.Revisar(BorradorFoto(leidas))
+                    FotoEstado.Revisar(BorradorFoto(leidas, escala))
                 }
             } catch (e: CancellationException) {
                 throw e

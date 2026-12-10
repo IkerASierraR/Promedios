@@ -110,4 +110,7 @@ interface EvaluacionDao {
 
     @Delete
     suspend fun eliminar(evaluacion: EvaluacionEntidad)
+
+    @Query("SELECT COUNT(*) FROM evaluacion WHERE notaMil < :minMil OR notaMil > :maxMil")
+    suspend fun contarFuera(minMil: Long, maxMil: Long): Int
 }

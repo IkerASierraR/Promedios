@@ -12,7 +12,6 @@ object Calculadora {
 
     private val CIEN = BigDecimal(100)
     private val DIEZ_MIL = BigDecimal(10_000)
-    private val VEINTE = BigDecimal(20)
 
     private fun dec(mil: Long): BigDecimal = DecimalParser.aDecimal(mil)
 
@@ -20,20 +19,19 @@ object Calculadora {
     fun pesoEfectivo(unidad: UnidadCalc, eval: EvalCalc): BigDecimal =
         dec(unidad.porcentajeMil).multiply(dec(eval.porcentajeMil)).divide(DIEZ_MIL)
 
-    /** R6: Σ nota × %eval / 100, pendientes = 0. Resultado exacto. */
-    fun promedioUnidad(evaluaciones: List<EvalCalc>): BigDecimal =
+    /** R6: Σ nota × %eval / 100; las pendientes cuentan la nota mínima de la escala. Resultado exacto. */
+    fun promedioUnidad(evaluaciones: List<EvalCalc>, escala: Escala): BigDecimal =
         evaluaciones.fold(BigDecimal.ZERO) { acc, e ->
-            val nota = e.notaMil ?: return@fold acc
-            acc + dec(nota).multiply(dec(e.porcentajeMil)).divide(CIEN)
+            acc + dec(e.notaMil ?: escala.minMil).multiply(dec(e.porcentajeMil)).divide(CIEN)
         }
 
     /** R7 + R9: Σ promedioUnidad × %unidad / 100. Resultado exacto. */
-    fun promedioCurso(unidades: List<UnidadCalc>): BigDecimal =
+    fun promedioCurso(unidades: List<UnidadCalc>, escala: Escala): BigDecimal =
         unidades.fold(BigDecimal.ZERO) { acc, u ->
-            acc + promedioUnidad(u.evaluaciones).multiply(dec(u.porcentajeMil)).divide(CIEN)
+            acc + promedioUnidad(u.evaluaciones, escala).multiply(dec(u.porcentajeMil)).divide(CIEN)
         }
 
-    fun promedioCurso(curso: CursoCalc): BigDecimal = promedioCurso(curso.unidades)
+    fun promedioCurso(curso: CursoCalc, escala: Escala): BigDecimal = promedioCurso(curso.unidades, escala)
 
     /** Trunca a 2 decimales (R4). */
     fun truncar(valor: BigDecimal): BigDecimal = valor.setScale(2, RoundingMode.DOWN)
@@ -41,30 +39,28 @@ object Calculadora {
     /** R11: comparación exacta. */
     fun aprueba(promedio: BigDecimal, aprobatoriaMil: Long): Boolean = promedio >= dec(aprobatoriaMil)
 
-    /** Promedio suponiendo que todas las pendientes valen [notaPendientesMil]. */
-    private fun promedioConPendientes(curso: CursoCalc, notaPendientesMil: Long): BigDecimal =
+    /** El mejor promedio posible: todas las pendientes con la nota máxima. */
+    fun promedioMaximo(curso: CursoCalc, escala: Escala): BigDecimal =
         promedioCurso(curso.unidades.map { u ->
-            u.copy(evaluaciones = u.evaluaciones.map { e ->
-                if (e.pendiente) e.copy(notaMil = notaPendientesMil) else e
-            })
-        })
+            u.copy(evaluaciones = u.evaluaciones.map { e -> if (e.pendiente) e.copy(notaMil = escala.maxMil) else e })
+        }, escala)
 
     /** R12. */
-    fun estadoCurso(curso: CursoCalc, aprobatoriaMil: Long): Estado = when {
-        aprueba(promedioConPendientes(curso, 0), aprobatoriaMil) -> Estado.APROBADO
-        !aprueba(promedioConPendientes(curso, DecimalParser.NOTA_MAX_MIL), aprobatoriaMil) -> Estado.DESAPROBADO
+    fun estadoCurso(curso: CursoCalc, reglas: Reglas): Estado = when {
+        aprueba(promedioCurso(curso, reglas.escala), reglas.aprobatoriaMil) -> Estado.APROBADO
+        !aprueba(promedioMaximo(curso, reglas.escala), reglas.aprobatoriaMil) -> Estado.DESAPROBADO
         else -> Estado.EN_CURSO
     }
 
     /**
-     * R13–R17. [hipoteticas]: id de evaluación pendiente -> nota supuesta en milésimas (por defecto 0).
+     * R13–R17. [hipoteticas]: id de evaluación pendiente -> nota supuesta en milésimas (por defecto, la mínima).
      * Las notas reales siempre tienen prioridad sobre una hipotética con el mismo id.
      */
     fun notaNecesaria(
         curso: CursoCalc,
         objetivoId: Long,
         hipoteticas: Map<Long, Long>,
-        aprobatoriaMil: Long,
+        reglas: Reglas,
     ): ResultadoNecesario {
         var aportes = BigDecimal.ZERO
         var pesoObjetivo: BigDecimal? = null
@@ -75,17 +71,17 @@ object Calculadora {
                 when {
                     e.id == objetivoId -> pesoObjetivo = peso
                     nota != null -> aportes += dec(nota).multiply(peso)
-                    else -> aportes += dec(hipoteticas[e.id] ?: 0L).multiply(peso)
+                    else -> aportes += dec(hipoteticas[e.id] ?: reglas.escala.minMil).multiply(peso)
                 }
             }
         }
         val peso = requireNotNull(pesoObjetivo) { "La evaluación objetivo no pertenece al curso" }
         if (peso.signum() == 0) return ResultadoNecesario.PesoCero
 
-        val faltante = dec(aprobatoriaMil) - aportes
+        val faltante = dec(reglas.aprobatoriaMil) - aportes
         return when {
-            faltante.signum() <= 0 -> ResultadoNecesario.YaAprobado
-            faltante > VEINTE.multiply(peso) -> ResultadoNecesario.Imposible
+            faltante <= dec(reglas.escala.minMil).multiply(peso) -> ResultadoNecesario.YaAprobado
+            faltante > dec(reglas.escala.maxMil).multiply(peso) -> ResultadoNecesario.Imposible
             // Para valores positivos, UP == techo: sacar esa nota garantiza aprobar (R5).
             else -> ResultadoNecesario.Necesita(faltante.divide(peso, 2, RoundingMode.UP))
         }

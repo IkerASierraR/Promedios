@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.promedio.app.domain.DecimalParser
 import com.promedio.app.domain.Estado
+import com.promedio.app.ui.LocalReglas
 import com.promedio.app.ui.theme.EstiloNumero
 import com.promedio.app.ui.theme.EstiloPromedio
 import com.promedio.app.ui.theme.LocalColoresEstado
@@ -75,12 +76,6 @@ import java.math.BigDecimal
 
 val FormaTarjeta = RoundedCornerShape(24.dp)
 val FormaCampo = RoundedCornerShape(16.dp)
-
-private val NOTA_MAX = BigDecimal(20)
-
-/** Fracción 0..1 de una nota sobre 20. */
-fun fraccion(valor: BigDecimal): Float =
-    (valor.toFloat() / NOTA_MAX.toFloat()).coerceIn(0f, 1f)
 
 @Composable
 fun colorEstado(estado: Estado): Color {
@@ -152,7 +147,7 @@ fun PromedioGrande(valor: BigDecimal, modifier: Modifier = Modifier, color: Colo
     )
 }
 
-/** Anillo de progreso (nota / 20) con el promedio al centro. */
+/** Anillo de progreso (nota dentro de la escala) con el promedio al centro. */
 @Composable
 fun AnilloPromedio(
     promedio: BigDecimal,
@@ -163,7 +158,7 @@ fun AnilloPromedio(
 ) {
     val color = colorEstado(estado)
     val pista = MaterialTheme.colorScheme.surfaceContainerHighest
-    val progreso by animateFloatAsState(fraccion(promedio), tween(700), label = "anillo")
+    val progreso by animateFloatAsState(LocalReglas.current.escala.fraccion(promedio), tween(700), label = "anillo")
     Box(modifier.size(tamano), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(tamano)) {
             val g = grosor.toPx()
@@ -181,19 +176,19 @@ fun AnilloPromedio(
 }
 
 /**
- * Regla de 0 a 20 con el promedio rellenado y una marca en la nota aprobatoria.
+ * Regla de la escala con el promedio rellenado y una marca en la nota aprobatoria.
  */
 @Composable
 fun ReglaAprobatoria(
     promedio: BigDecimal,
-    aprobatoriaMil: Long,
     colorRelleno: Color,
     colorPista: Color,
     colorMarca: Color,
     modifier: Modifier = Modifier,
 ) {
-    val progreso by animateFloatAsState(fraccion(promedio), tween(700), label = "regla")
-    val marca = (aprobatoriaMil / DecimalParser.NOTA_MAX_MIL.toFloat()).coerceIn(0f, 1f)
+    val progreso by animateFloatAsState(LocalReglas.current.escala.fraccion(promedio), tween(700), label = "regla")
+    val reglas = LocalReglas.current
+    val marca = reglas.escala.fraccion(DecimalParser.aDecimal(reglas.aprobatoriaMil))
     BoxWithConstraints(modifier.fillMaxWidth().height(14.dp)) {
         Box(
             Modifier

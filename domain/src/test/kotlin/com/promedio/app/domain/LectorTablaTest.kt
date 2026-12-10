@@ -9,6 +9,9 @@ import kotlin.math.sin
 
 class LectorTablaTest {
 
+    private fun leer(palabras: List<Palabra>, escala: Escala = Escala.PREDETERMINADA, angulo: Float = 0f) =
+        LectorTabla.leer(palabras, escala, angulo)
+
     private fun fila(y: Int, vararg celdas: Pair<Int, String>): List<Palabra> = celdas.flatMap { (x0, texto) ->
         var x = x0.toFloat()
         texto.split(" ").map { t ->
@@ -51,14 +54,14 @@ class LectorTablaTest {
                 it.evaluaciones.map { e -> e.nombre },
             )
             // El promedio calculado coincide con el impreso.
-            val calc = Calculadora.promedioUnidad(it.evaluaciones.map { e -> EvalCalc(0, e.nombre, e.porcentajeMil, e.notaMil) })
+            val calc = Calculadora.promedioUnidad(it.evaluaciones.map { e -> EvalCalc(0, e.nombre, e.porcentajeMil, e.notaMil) }, Escala.PREDETERMINADA)
             assertEquals(0, calc.compareTo(DecimalParser.aDecimal(it.promedioImpresoMil!!)))
         }
         assertNull("la nota vacía queda pendiente", u[2].evaluaciones[2].notaMil)
     }
 
     @Test
-    fun leeLaCapturaCompleta() = comprobarCaptura(LectorTabla.leer(captura))
+    fun leeLaCapturaCompleta() = comprobarCaptura(leer(captura))
 
     @Test
     fun leeUnaFotoInclinada() {
@@ -68,14 +71,14 @@ class LectorTablaTest {
         val girada = captura.map {
             it.copy(x = it.x * c - it.y * s, y = it.x * s + it.y * c, izquierda = it.izquierda * c - it.y * s, derecha = it.derecha * c - it.y * s)
         }
-        comprobarCaptura(LectorTabla.leer(girada, anguloGrados = 4f))
+        comprobarCaptura(leer(girada, angulo = 4f))
     }
 
     /** Formas en que ML Kit devuelve "25 %" en capturas reales. */
     @Test
     fun signoPorcentajeLeidoComoNueve() {
-        comprobarCaptura(LectorTabla.leer(captura.map { if (it.texto == "%") it.copy(texto = "9%") else it }))
-        val pegado = LectorTabla.leer(
+        comprobarCaptura(leer(captura.map { if (it.texto == "%") it.copy(texto = "9%") else it }))
+        val pegado = leer(
             fila(0, 78 to "Unidad I", 299 to "349%") + fila(30, 151 to "Evaluacion 02", 252 to "259%", 346 to "15") +
                 fila(60, 151 to "Evaluacion 04", 252 to "5 9%", 346 to "14") + fila(90, 260 to "1009%", 346 to "4.45"),
         ).single()
@@ -86,7 +89,7 @@ class LectorTablaTest {
 
     @Test
     fun romanosMalLeidos() {
-        val u = LectorTabla.leer(
+        val u = leer(
             fila(0, 78 to "Unidad l", 299 to "50 %") + fila(30, 151 to "Examen", 252 to "100%", 346 to "15") +
                 fila(60, 78 to "Unidad |l", 299 to "50%") + fila(90, 151 to "Examen", 252 to "100 %", 346 to "12,5"),
         )
@@ -96,20 +99,31 @@ class LectorTablaTest {
 
     @Test
     fun evaluacionesSinUnidadQuedanSinPeso() {
-        val u = LectorTabla.leer(fila(0, 10 to "Practica", 200 to "40 %", 300 to "15") + fila(30, 10 to "Examen", 200 to "60 %"))
+        val u = leer(fila(0, 10 to "Practica", 200 to "40 %", 300 to "15") + fila(30, 10 to "Examen", 200 to "60 %"))
         assertNull(u.single().porcentajeMil)
         assertEquals(listOf(15_000L, null), u.single().evaluaciones.map { it.notaMil })
     }
 
     @Test
     fun elDiaDeLaFechaNoEsUnaNota() {
-        val u = LectorTabla.leer(fila(0, 10 to "Evaluacion 03", 200 to "35 %", 385 to "01 2026", 485 to "Trabajos"))
+        val u = leer(fila(0, 10 to "Evaluacion 03", 200 to "35 %", 385 to "01 2026", 485 to "Trabajos"))
         assertNull(u.single().evaluaciones.single().notaMil)
     }
 
     @Test
     fun fotoSinTablaNoDevuelveNada() {
-        assertTrue(LectorTabla.leer(fila(0, 10 to "Hola esto es una foto cualquiera")).isEmpty())
-        assertTrue(LectorTabla.leer(emptyList()).isEmpty())
+        assertTrue(leer(fila(0, 10 to "Hola esto es una foto cualquiera")).isEmpty())
+        assertTrue(leer(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun laEscalaDecideQueNotasSonValidas() {
+        fun nota(texto: String, escala: Escala) =
+            leer(fila(0, 10 to "Examen final", 200 to "100 %", 300 to texto), escala).single().evaluaciones.single().notaMil
+        assertEquals(85_000L, nota("85", Escala(0, 100_000)))
+        assertEquals(100_000L, nota("100", Escala(0, 100_000)))
+        assertNull("85 no cabe en 0–20", nota("85", Escala.PREDETERMINADA))
+        assertEquals(6_500L, nota("6.5", Escala(1_000, 7_000)))
+        assertNull("0 no cabe en 1–7", nota("0", Escala(1_000, 7_000)))
     }
 }

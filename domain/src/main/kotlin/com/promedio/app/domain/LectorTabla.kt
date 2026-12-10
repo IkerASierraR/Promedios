@@ -37,18 +37,25 @@ object LectorTabla {
     private val UNIDAD = Regex("""(?i)^unidad\s*([ivxl|!1]{1,5}|\d{1,2}\b(?!\s*%))?\s*(?:($NUM)\s*%?)?$""")
 
     /** "100 % 10.85": fila de totales, sin nombre delante. */
-    private val TOTAL = Regex("""^$NUM\s*%\s*(\d{1,2}(?:[.,]\d{1,2})?)?$""")
+    private fun total(digitos: Int) = Regex("""^$NUM\s*%\s*(\d{1,$digitos}(?:[.,]\d{1,2})?)?$""")
 
     /** "Evaluacion 01 35 % 12 Oct 07 2026 Examen de unidad". */
     private val EVALUACION = Regex("""^(.*?\p{L}.*?)\s+($NUM)\s*%\s*(.*)$""")
-    private val NOTA = Regex("""^(\d{1,2}(?:[.,]\d{1,2})?)(?=\s|$)(?!\s+\d{4}\b)\s*(.*)$""")
+    private fun nota(digitos: Int) = Regex("""^(\d{1,$digitos}(?:[.,]\d{1,2})?)(?=\s|$)(?!\s+\d{4}\b)\s*(.*)$""")
     private val FECHA = Regex("""^(?:\p{L}{3,4}\.?\s*\d{1,2},?\s*\d{4}|\d{1,4}[/-]\d{1,2}[/-]\d{1,4})\s*(.*)$""")
     private val ENCABEZADO = Regex("""(?i)\b(criterio|nota|descripci[oó]n)\b""")
 
     private const val MAX_NOMBRE = 60
 
-    /** [anguloGrados]: inclinación del texto en la foto; se endereza antes de armar las filas. */
-    fun leer(palabras: List<Palabra>, anguloGrados: Float = 0f): List<UnidadLeida> {
+    /**
+     * [escala]: una nota fuera de ella es un error de lectura y queda pendiente.
+     * [anguloGrados]: inclinación del texto en la foto; se endereza antes de armar las filas.
+     */
+    fun leer(palabras: List<Palabra>, escala: Escala, anguloGrados: Float = 0f): List<UnidadLeida> {
+        // Tantos dígitos enteros como la nota máxima: 2 en 0–20, 3 en 0–100.
+        val digitos = (escala.maxMil / 1000).toString().length
+        val patronTotal = total(digitos)
+        val patronNota = nota(digitos)
         val unidades = mutableListOf<Borrador>()
         var actual: Borrador? = null
         for (fila in filas(enderezar(palabras, anguloGrados))) {
@@ -63,9 +70,9 @@ object LectorTabla {
                 continue
             }
 
-            val total = TOTAL.find(texto)
+            val total = patronTotal.find(texto)
             if (total != null) {
-                actual?.promedio = nota(total.groupValues[1])
+                actual?.promedio = nota(total.groupValues[1], escala)
                 actual?.cerrada = true
                 continue
             }
@@ -75,7 +82,7 @@ object LectorTabla {
             if (eval != null && pct != null && !ENCABEZADO.containsMatchIn(eval.groupValues[1])) {
                 val destino = actual?.takeUnless { it.cerrada }
                     ?: Borrador((unidades.maxOfOrNull { it.numero } ?: 0) + 1, null).also { unidades += it; actual = it }
-                destino.evaluaciones += evaluacion(eval.groupValues[1], pct, eval.groupValues[3])
+                destino.evaluaciones += evaluacion(eval.groupValues[1], pct, eval.groupValues[3], patronNota, escala)
             }
         }
         return unidades.filter { it.evaluaciones.isNotEmpty() || it.porcentaje != null }.map {
@@ -90,12 +97,12 @@ object LectorTabla {
     }
 
     /** Usa la descripción como nombre ("Examen de unidad"); si no hay, el criterio ("Evaluacion 01"). */
-    private fun evaluacion(criterio: String, pct: Long, resto: String): EvalLeida {
-        val conNota = NOTA.find(resto)
+    private fun evaluacion(criterio: String, pct: Long, resto: String, patronNota: Regex, escala: Escala): EvalLeida {
+        val conNota = patronNota.find(resto)
         val trasNota = conNota?.groupValues?.get(2) ?: resto
         val descripcion = FECHA.find(trasNota)?.groupValues?.get(1) ?: trasNota
         val nombre = descripcion.trim().takeIf { d -> d.count { it.isLetter() } >= 3 } ?: criterio.trim()
-        return EvalLeida(nombre.replace(Regex("""\s*/\s*"""), "/").take(MAX_NOMBRE), pct, conNota?.let { nota(it.groupValues[1]) })
+        return EvalLeida(nombre.replace(Regex("""\s*/\s*"""), "/").take(MAX_NOMBRE), pct, conNota?.let { nota(it.groupValues[1], escala) })
     }
 
     /**
@@ -121,7 +128,7 @@ object LectorTabla {
     private val SIGNO_MAL_LEIDO = Regex("""^\d%$""")
     private val PORCENTAJE_PEGADO = Regex("""^(\d{3,4})%$""")
 
-    private fun nota(texto: String): Long? = DecimalParser.aMilesimas(texto)?.takeIf { it <= DecimalParser.NOTA_MAX_MIL }
+    private fun nota(texto: String, escala: Escala): Long? = DecimalParser.aMilesimas(texto)?.takeIf { it in escala }
 
     private fun porcentaje(texto: String): Long? =
         DecimalParser.aMilesimas(texto)?.takeIf { it <= DecimalParser.PORCENTAJE_MAX_MIL }

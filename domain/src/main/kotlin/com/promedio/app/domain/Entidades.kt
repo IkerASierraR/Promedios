@@ -48,7 +48,12 @@ data class Ajustes(
     val tema: Tema,
     /** Usar los colores del fondo de pantalla (Android 12+) en vez de la paleta propia. */
     val colorDinamico: Boolean = false,
-)
+    val escala: Escala = Escala.PREDETERMINADA,
+) {
+    /** Si la aprobatoria guardada no cabe en la escala (no debería pasar), se usa el límite más cercano. */
+    val reglas: Reglas
+        get() = Reglas(escala, (notaAprobatoriaMil ?: escala.minMil).coerceIn(escala.minMil, escala.maxMil))
+}
 
 fun String.mismoNombre(otro: String): Boolean = trim().equals(otro.trim(), ignoreCase = true)
 
