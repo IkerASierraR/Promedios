@@ -85,7 +85,7 @@ class RepositorioAcademicoRoom @Inject constructor(private val db: AppDatabase) 
             val previa = existentes.find { it.unidad.nombre.mismoNombre(n.nombre) }
             val unidadId = if (previa != null) {
                 unidades.actualizar(previa.unidad.copy(porcentajeMil = n.porcentajeMil).aEntidad())
-                previa.evaluaciones.forEach { eliminarEvaluacion(it) }
+                evaluaciones.marcarEliminadas(previa.evaluaciones.map { it.id }, System.currentTimeMillis())
                 previa.unidad.id
             } else {
                 insertarUnidad(cursoId, n.nombre, n.porcentajeMil)
@@ -99,7 +99,25 @@ class RepositorioAcademicoRoom @Inject constructor(private val db: AppDatabase) 
         }
     }
 
-    override suspend fun eliminarUnidad(unidad: Unidad) = unidades.eliminar(unidad.aEntidad())
+    // --- Papelera ---
+    override suspend fun enviarAPapelera(unidad: Unidad) =
+        unidades.marcarEliminadas(listOf(unidad.id), System.currentTimeMillis())
+
+    override suspend fun enviarAPapelera(evaluacion: Evaluacion) =
+        evaluaciones.marcarEliminadas(listOf(evaluacion.id), System.currentTimeMillis())
+
+    override suspend fun restaurar(unidadIds: List<Long>, evaluacionIds: List<Long>) = db.withTransaction {
+        unidades.marcarEliminadas(unidadIds, null)
+        evaluaciones.marcarEliminadas(evaluacionIds, null)
+    }
+
+    override suspend fun eliminarDefinitivamente(unidad: Unidad) = unidades.eliminar(unidad.aEntidad())
+    override suspend fun eliminarDefinitivamente(evaluacion: Evaluacion) = evaluaciones.eliminar(evaluacion.aEntidad())
+
+    override suspend fun vaciarPapelera(cursoId: Long) = db.withTransaction {
+        evaluaciones.vaciarPapelera(cursoId)
+        unidades.vaciarPapelera(cursoId)
+    }
 
     // --- Evaluaciones ---
     override suspend fun guardarEvaluacion(
@@ -120,8 +138,6 @@ class RepositorioAcademicoRoom @Inject constructor(private val db: AppDatabase) 
             )
         }
     }
-
-    override suspend fun eliminarEvaluacion(evaluacion: Evaluacion) = evaluaciones.eliminar(evaluacion.aEntidad())
 
     override suspend fun contarNotasFuera(escala: Escala): Int = evaluaciones.contarFuera(escala.minMil, escala.maxMil)
 }

@@ -221,6 +221,7 @@ fun CicloScreen(
             mensaje = "\"${ciclo.nombre}\" pasará al historial. Podrás reactivarlo cuando quieras.",
             textoConfirmar = "Cerrar ciclo",
             icono = Icons.Outlined.Archive,
+            destructiva = false,
             onConfirmar = { vm.cerrarCiclo(ciclo); confirmarCerrar = false },
             onCancelar = { confirmarCerrar = false },
         )

@@ -7,6 +7,7 @@ import com.promedio.app.domain.Curso
 import com.promedio.app.domain.CursoCalc
 import com.promedio.app.domain.CursoCompleto
 import com.promedio.app.domain.Estado
+import com.promedio.app.domain.Papelera
 import com.promedio.app.domain.Reglas
 import com.promedio.app.domain.RepositorioAcademico
 import com.promedio.app.domain.RepositorioAjustes
@@ -64,6 +65,7 @@ data class CursoDetalle(
     /** El ciclo está cerrado. */
     val soloLectura: Boolean,
     val tienePendientes: Boolean,
+    val papelera: Papelera,
 )
 
 /** Todo lo que muestra la pantalla de un curso. null si el curso ya no existe. */
@@ -93,6 +95,7 @@ class ObservarCurso @Inject constructor(
             reglas = reglas,
             soloLectura = soloLectura,
             tienePendientes = Calculadora.tienePendientes(calc),
+            papelera = curso.papelera,
         )
     }
 }

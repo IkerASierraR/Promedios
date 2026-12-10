@@ -9,10 +9,10 @@ import androidx.room.Relation
 import com.promedio.app.domain.Ciclo
 import com.promedio.app.domain.CicloConConteo
 import com.promedio.app.domain.Curso
-import com.promedio.app.domain.CursoCompleto
 import com.promedio.app.domain.Evaluacion
 import com.promedio.app.domain.Unidad
 import com.promedio.app.domain.UnidadConEvaluaciones
+import com.promedio.app.domain.armarCurso
 
 @Entity(tableName = "ciclo")
 data class CicloEntidad(
@@ -56,6 +56,8 @@ data class UnidadEntidad(
     /** % sobre el curso, en milésimas. */
     val porcentajeMil: Long,
     val orden: Int,
+    /** Desde el esquema 2: momento en que se mandó a la papelera. */
+    val eliminadoEn: Long? = null,
 )
 
 @Entity(
@@ -77,6 +79,8 @@ data class EvaluacionEntidad(
     /** null = pendiente. */
     val notaMil: Long?,
     val orden: Int,
+    /** Desde el esquema 2: momento en que se mandó a la papelera. */
+    val eliminadoEn: Long? = null,
 )
 
 /** Relaciones curso -> unidades -> evaluaciones. */
@@ -103,19 +107,13 @@ fun CicloEntidad.aDominio() = Ciclo(id, nombre, activo, creadoEn)
 fun Ciclo.aEntidad() = CicloEntidad(id, nombre, activo, creadoEn)
 fun CursoEntidad.aDominio() = Curso(id, cicloId, nombre, orden)
 fun Curso.aEntidad() = CursoEntidad(id, cicloId, nombre, orden)
-fun UnidadEntidad.aDominio() = Unidad(id, cursoId, nombre, porcentajeMil, orden)
-fun Unidad.aEntidad() = UnidadEntidad(id, cursoId, nombre, porcentajeMil, orden)
-fun EvaluacionEntidad.aDominio() = Evaluacion(id, unidadId, nombre, porcentajeMil, notaMil, orden)
-fun Evaluacion.aEntidad() = EvaluacionEntidad(id, unidadId, nombre, porcentajeMil, notaMil, orden)
+fun UnidadEntidad.aDominio() = Unidad(id, cursoId, nombre, porcentajeMil, orden, eliminadoEn)
+fun Unidad.aEntidad() = UnidadEntidad(id, cursoId, nombre, porcentajeMil, orden, eliminadoEn)
+fun EvaluacionEntidad.aDominio() = Evaluacion(id, unidadId, nombre, porcentajeMil, notaMil, orden, eliminadoEn)
+fun Evaluacion.aEntidad() = EvaluacionEntidad(id, unidadId, nombre, porcentajeMil, notaMil, orden, eliminadoEn)
 fun CicloConteo.aDominio() = CicloConConteo(ciclo.aDominio(), cantidadCursos)
 
-/** Room no garantiza el orden en @Relation: se ordena aquí. */
-fun UnidadRelacion.aDominio() = UnidadConEvaluaciones(
-    unidad.aDominio(),
-    evaluaciones.sortedWith(compareBy({ it.orden }, { it.id })).map { it.aDominio() },
-)
-
-fun CursoRelacion.aDominio() = CursoCompleto(
+fun CursoRelacion.aDominio() = armarCurso(
     curso.aDominio(),
-    unidades.sortedWith(compareBy({ it.unidad.orden }, { it.unidad.id })).map { it.aDominio() },
+    unidades.map { u -> UnidadConEvaluaciones(u.unidad.aDominio(), u.evaluaciones.map { it.aDominio() }) },
 )

@@ -247,6 +247,7 @@ private fun TarjetaReglas(vm: AjustesViewModel) {
                 " fuera de ${nuevas.escala}. Las notas no se convierten: tendrás que corregirlas a mano.",
             textoConfirmar = "Cambiar escala",
             icono = Icons.Outlined.Grade,
+            destructiva = false,
             onConfirmar = { guardar(nuevas) },
             onCancelar = { fuera = 0 },
         )

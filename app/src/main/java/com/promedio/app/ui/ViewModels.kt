@@ -7,6 +7,7 @@ import com.promedio.app.domain.Ciclo
 import com.promedio.app.domain.CicloConConteo
 import com.promedio.app.domain.Curso
 import com.promedio.app.domain.Evaluacion
+import com.promedio.app.domain.EvaluacionEliminada
 import com.promedio.app.domain.Escala
 import com.promedio.app.domain.LectorDeFotos
 import com.promedio.app.domain.Reglas
@@ -19,6 +20,7 @@ import com.promedio.app.domain.casos.CicloDetalle
 import com.promedio.app.domain.casos.CursoDetalle
 import com.promedio.app.domain.casos.ObservarCiclo
 import com.promedio.app.domain.casos.ObservarCurso
+import com.promedio.app.domain.casos.RestaurarDePapelera
 import com.promedio.app.domain.casos.SugerirNombreUnidad
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -108,6 +110,7 @@ class CursoViewModel @AssistedInject constructor(
     private val lector: LectorDeFotos,
     private val ajustes: RepositorioAjustes,
     private val sugerirNombre: SugerirNombreUnidad,
+    private val restaurarDePapelera: RestaurarDePapelera,
     observarCurso: ObservarCurso,
 ) : ViewModel() {
 
@@ -123,12 +126,19 @@ class CursoViewModel @AssistedInject constructor(
     fun guardarUnidad(existente: Unidad?, nombre: String, pctMil: Long, plantilla: List<Evaluacion> = emptyList()) =
         viewModelScope.launch { repo.guardarUnidad(cursoId, existente, nombre, pctMil, plantilla) }
 
-    fun eliminarUnidad(u: Unidad) = viewModelScope.launch { repo.eliminarUnidad(u) }
+    fun enviarAPapelera(u: Unidad) = viewModelScope.launch { repo.enviarAPapelera(u) }
+    fun enviarAPapelera(e: Evaluacion) = viewModelScope.launch { repo.enviarAPapelera(e) }
 
     fun guardarEvaluacion(unidadId: Long, existente: Evaluacion?, nombre: String, pctMil: Long, notaMil: Long?) =
         viewModelScope.launch { repo.guardarEvaluacion(unidadId, existente, nombre, pctMil, notaMil) }
 
-    fun eliminarEvaluacion(e: Evaluacion) = viewModelScope.launch { repo.eliminarEvaluacion(e) }
+    // --- Papelera ---
+
+    fun restaurar(u: Unidad) = viewModelScope.launch { restaurarDePapelera(u) }
+    fun restaurar(e: EvaluacionEliminada) = viewModelScope.launch { restaurarDePapelera(e) }
+    fun eliminarDefinitivamente(u: Unidad) = viewModelScope.launch { repo.eliminarDefinitivamente(u) }
+    fun eliminarDefinitivamente(e: Evaluacion) = viewModelScope.launch { repo.eliminarDefinitivamente(e) }
+    fun vaciarPapelera() = viewModelScope.launch { repo.vaciarPapelera(cursoId) }
 
     // --- Agregar unidades desde una foto ---
 

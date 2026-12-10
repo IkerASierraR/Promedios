@@ -37,10 +37,21 @@ interface RepositorioAcademico {
 
     /**
      * Guarda las unidades leídas de una foto. Si el curso ya tiene una unidad con el mismo nombre,
-     * se actualiza su peso y se reemplazan sus evaluaciones, para no duplicarla.
+     * se actualiza su peso y sus evaluaciones anteriores van a la papelera, para no duplicarla.
      */
     suspend fun importarUnidades(cursoId: Long, nuevas: List<UnidadImportada>)
-    suspend fun eliminarUnidad(unidad: Unidad)
+
+    // --- Papelera ---
+    suspend fun enviarAPapelera(unidad: Unidad)
+    suspend fun enviarAPapelera(evaluacion: Evaluacion)
+
+    /** Saca de la papelera todo lo indicado, en una sola transacción. */
+    suspend fun restaurar(unidadIds: List<Long> = emptyList(), evaluacionIds: List<Long> = emptyList())
+
+    /** Borra la unidad con todas sus evaluaciones. No se puede deshacer. */
+    suspend fun eliminarDefinitivamente(unidad: Unidad)
+    suspend fun eliminarDefinitivamente(evaluacion: Evaluacion)
+    suspend fun vaciarPapelera(cursoId: Long)
 
     // --- Evaluaciones ---
     suspend fun guardarEvaluacion(
@@ -50,7 +61,6 @@ interface RepositorioAcademico {
         porcentajeMil: Long,
         notaMil: Long?,
     )
-    suspend fun eliminarEvaluacion(evaluacion: Evaluacion)
 
     /** Cuántas notas guardadas, de cualquier ciclo, no caben en [escala]. */
     suspend fun contarNotasFuera(escala: Escala): Int

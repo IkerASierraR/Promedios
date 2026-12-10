@@ -31,11 +31,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -43,7 +40,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -75,7 +71,6 @@ import com.promedio.app.ui.EvalBorrador
 import com.promedio.app.ui.UnidadBorrador
 import com.promedio.app.ui.componentes.AdvertenciaBanner
 import com.promedio.app.ui.componentes.DialogoConfirmar
-import com.promedio.app.ui.componentes.IconoCuadro
 import com.promedio.app.ui.componentes.Tarjeta
 import com.promedio.app.ui.componentes.valorDecimal
 import com.promedio.app.ui.theme.EstiloNumero
@@ -120,7 +115,7 @@ fun RevisionFotoScreen(
             if (repetidas.isNotEmpty()) {
                 item(key = "repetidas") {
                     AdvertenciaBanner(
-                        listOf("Ya tienes ${enumerar(repetidas)}. Al guardar, sus evaluaciones se reemplazarán por las de la foto."),
+                        listOf("Ya tienes ${enumerar(repetidas)}. Al guardar, sus evaluaciones pasarán a la papelera y entrarán las de la foto."),
                     )
                 }
             }
@@ -148,7 +143,7 @@ fun RevisionFotoScreen(
         }
     }
     porEliminar?.let { p ->
-        DialogoEliminar(p, onConfirmar = { p.accion(); porEliminar = null }, onCancelar = { porEliminar = null })
+        DialogoConfirmar(p.titulo, p.mensaje, onConfirmar = { p.accion(); porEliminar = null }, onCancelar = { porEliminar = null })
     }
     if (confirmarSalir) {
         DialogoConfirmar(
@@ -377,25 +372,6 @@ private fun Comprobacion(u: UnidadBorrador) {
             color = color,
         )
     }
-}
-
-@Composable
-private fun DialogoEliminar(p: PorEliminar, onConfirmar: () -> Unit, onCancelar: () -> Unit) {
-    val rojo = LocalColoresEstado.current.desaprobado
-    AlertDialog(
-        onDismissRequest = onCancelar,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        icon = { IconoCuadro(Icons.Outlined.DeleteOutline, fondo = rojo.copy(alpha = 0.14f), color = rojo, tamano = 56.dp) },
-        title = { Text(p.titulo, textAlign = TextAlign.Center) },
-        text = { Text(p.mensaje, style = MaterialTheme.typography.bodyLarge) },
-        confirmButton = {
-            Button(
-                onClick = onConfirmar,
-                colors = ButtonDefaults.buttonColors(containerColor = rojo, contentColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-            ) { Text("Eliminar") }
-        },
-        dismissButton = { TextButton(onClick = onCancelar) { Text("Cancelar") } },
-    )
 }
 
 @Composable

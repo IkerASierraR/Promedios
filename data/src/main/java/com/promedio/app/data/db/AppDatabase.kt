@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [CicloEntidad::class, CursoEntidad::class, UnidadEntidad::class, EvaluacionEntidad::class],
-    version = 1,
+    version = AppDatabase.VERSION,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -17,7 +17,12 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun evaluacionDao(): EvaluacionDao
 
     companion object {
+        const val VERSION = 2
+        const val NOMBRE = "promedio.db"
+
         fun crear(context: Context): AppDatabase =
-            Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "promedio.db").build()
+            Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, NOMBRE)
+                .addMigrations(*MIGRACIONES)
+                .build()
     }
 }

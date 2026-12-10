@@ -81,6 +81,7 @@ import com.promedio.app.ui.CursoViewModel
 import com.promedio.app.ui.FotoEstado
 import com.promedio.app.ui.LocalReglas
 import com.promedio.app.ui.componentes.AdvertenciaBanner
+import com.promedio.app.ui.componentes.AvisoEliminar
 import com.promedio.app.ui.componentes.BottomSheetForm
 import com.promedio.app.ui.componentes.CampoDecimal
 import com.promedio.app.ui.componentes.CampoTexto
@@ -112,6 +113,7 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
     val detalle = carga.valor
     var form by remember { mutableStateOf<Form?>(null) }
     var necesito by rememberSaveable { mutableStateOf(false) }
+    var papelera by rememberSaveable { mutableStateOf(false) }
 
     val existe = carga.cargando || detalle != null
     LaunchedEffect(existe) { if (!existe) onVolver() }
@@ -235,6 +237,9 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
                         onEditarEval = { form = Form.EvalF(u.unidad.id, it) },
                     )
                 }
+                if (ui.papelera.cantidad > 0 && !ui.soloLectura) {
+                    item(key = "papelera") { BotonPapelera(ui.papelera.cantidad) { papelera = true } }
+                }
             }
         }
     }
@@ -256,17 +261,28 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
                 vm.guardarUnidad(f.unidad, nombre, pct, copia)
                 form = null
             },
-            onEliminar = f.unidad?.let { u -> { vm.eliminarUnidad(u); form = null } },
+            onEliminar = f.unidad?.let { u -> { vm.enviarAPapelera(u); form = null } },
             onCerrar = { form = null },
         )
         is Form.EvalF -> FormEvaluacion(
             eval = f.eval,
             onGuardar = { nombre, pct, nota -> vm.guardarEvaluacion(f.unidadId, f.eval, nombre, pct, nota); form = null },
-            onEliminar = f.eval?.let { e -> { vm.eliminarEvaluacion(e); form = null } },
+            onEliminar = f.eval?.let { e -> { vm.enviarAPapelera(e); form = null } },
             onCerrar = { form = null },
         )
     }
 
+    if (papelera && detalle != null) {
+        PapeleraSheet(
+            papelera = detalle.papelera,
+            onRestaurarUnidad = { vm.restaurar(it) },
+            onRestaurarEvaluacion = { vm.restaurar(it) },
+            onEliminarUnidad = { vm.eliminarDefinitivamente(it) },
+            onEliminarEvaluacion = { vm.eliminarDefinitivamente(it) },
+            onVaciar = { vm.vaciarPapelera() },
+            onCerrar = { papelera = false },
+        )
+    }
     if (necesito && detalle != null && detalle.tienePendientes) {
         NecesitoSheet(curso = detalle.calc, onCerrar = { necesito = false })
     }
@@ -512,6 +528,7 @@ private fun FormUnidad(
         },
         onCerrar = onCerrar,
         onEliminar = onEliminar,
+        avisoEliminar = AvisoEliminar.Papelera,
     ) {
         if (!nueva) CampoTexto(nombre, { nombre = it }, "Nombre de la unidad")
         CampoDecimal(
@@ -593,6 +610,7 @@ private fun FormEvaluacion(
         },
         onCerrar = onCerrar,
         onEliminar = onEliminar,
+        avisoEliminar = AvisoEliminar.Papelera,
     ) {
         CampoTexto(nombre, { nombre = it }, "Nombre (ej. Examen parcial)")
         CampoDecimal(

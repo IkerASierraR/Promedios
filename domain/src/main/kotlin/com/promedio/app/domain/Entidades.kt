@@ -11,6 +11,8 @@ data class Unidad(
     val nombre: String,
     val porcentajeMil: Long,
     val orden: Int,
+    /** Momento en que se mandó a la papelera; null = en uso. */
+    val eliminadoEn: Long? = null,
 )
 
 /** [porcentajeMil]: % sobre la unidad, en milésimas. [notaMil] null = pendiente. */
@@ -21,13 +23,53 @@ data class Evaluacion(
     val porcentajeMil: Long,
     val notaMil: Long?,
     val orden: Int,
+    /** Momento en que se mandó a la papelera; null = en uso. */
+    val eliminadoEn: Long? = null,
 )
 
 /** Las evaluaciones vienen ordenadas. */
 data class UnidadConEvaluaciones(val unidad: Unidad, val evaluaciones: List<Evaluacion>)
 
-/** Las unidades vienen ordenadas. */
-data class CursoCompleto(val curso: Curso, val unidades: List<UnidadConEvaluaciones>)
+/**
+ * [unidades] y sus evaluaciones vienen ordenadas y sin nada de la papelera: es lo único que entra en los cálculos.
+ */
+data class CursoCompleto(
+    val curso: Curso,
+    val unidades: List<UnidadConEvaluaciones>,
+    val papelera: Papelera = Papelera(),
+)
+
+/** Evaluación eliminada por separado. Si [unidadEliminada], restaurarla trae también su unidad. */
+data class EvaluacionEliminada(val evaluacion: Evaluacion, val unidad: Unidad) {
+    val unidadEliminada: Boolean get() = unidad.eliminadoEn != null
+}
+
+/** Lo eliminado de un curso, de lo más reciente a lo más antiguo. */
+data class Papelera(
+    /** Con las evaluaciones que volverían junto con la unidad. */
+    val unidades: List<UnidadConEvaluaciones> = emptyList(),
+    val evaluaciones: List<EvaluacionEliminada> = emptyList(),
+) {
+    val cantidad: Int get() = unidades.size + evaluaciones.size
+}
+
+/** Arma un curso separando lo que está en uso de lo que está en la papelera. */
+fun armarCurso(curso: Curso, todas: List<UnidadConEvaluaciones>): CursoCompleto {
+    val ordenadas = todas.sortedWith(compareBy({ it.unidad.orden }, { it.unidad.id })).map { u ->
+        u.copy(evaluaciones = u.evaluaciones.sortedWith(compareBy({ it.orden }, { it.id })))
+    }
+    val vigentes = ordenadas.map { u -> u.copy(evaluaciones = u.evaluaciones.filter { it.eliminadoEn == null }) }
+    return CursoCompleto(
+        curso = curso,
+        unidades = vigentes.filter { it.unidad.eliminadoEn == null },
+        papelera = Papelera(
+            unidades = vigentes.filter { it.unidad.eliminadoEn != null }.sortedByDescending { it.unidad.eliminadoEn },
+            evaluaciones = ordenadas
+                .flatMap { u -> u.evaluaciones.filter { it.eliminadoEn != null }.map { EvaluacionEliminada(it, u.unidad) } }
+                .sortedByDescending { it.evaluacion.eliminadoEn },
+        ),
+    )
+}
 
 data class CicloConConteo(val ciclo: Ciclo, val cantidadCursos: Int)
 

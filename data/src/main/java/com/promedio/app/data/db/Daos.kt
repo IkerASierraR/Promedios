@@ -95,6 +95,12 @@ interface UnidadDao {
 
     @Delete
     suspend fun eliminar(unidad: UnidadEntidad)
+
+    @Query("UPDATE unidad SET eliminadoEn = :momento WHERE id IN (:ids)")
+    suspend fun marcarEliminadas(ids: List<Long>, momento: Long?)
+
+    @Query("DELETE FROM unidad WHERE cursoId = :cursoId AND eliminadoEn IS NOT NULL")
+    suspend fun vaciarPapelera(cursoId: Long)
 }
 
 @Dao
@@ -110,6 +116,15 @@ interface EvaluacionDao {
 
     @Delete
     suspend fun eliminar(evaluacion: EvaluacionEntidad)
+
+    @Query("UPDATE evaluacion SET eliminadoEn = :momento WHERE id IN (:ids)")
+    suspend fun marcarEliminadas(ids: List<Long>, momento: Long?)
+
+    @Query(
+        """DELETE FROM evaluacion WHERE eliminadoEn IS NOT NULL
+           AND unidadId IN (SELECT id FROM unidad WHERE cursoId = :cursoId)"""
+    )
+    suspend fun vaciarPapelera(cursoId: Long)
 
     @Query("SELECT COUNT(*) FROM evaluacion WHERE notaMil < :minMil OR notaMil > :maxMil")
     suspend fun contarFuera(minMil: Long, maxMil: Long): Int

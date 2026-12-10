@@ -7,8 +7,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.promedio.app.data.db.AppDatabase
 import com.promedio.app.data.repo.RepositorioAcademicoRoom
 import com.promedio.app.domain.CursoCompleto
+import com.promedio.app.domain.Escala
 import com.promedio.app.domain.EvalLeida
 import com.promedio.app.domain.UnidadImportada
+import com.promedio.app.domain.casos.RestaurarDePapelera
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -84,5 +86,57 @@ class RepositorioAcademicoTest {
         val u = curso(id).unidades.single()
         assertEquals(34_000L, u.unidad.porcentajeMil)
         assertEquals(listOf("Nueva"), u.evaluaciones.map { it.nombre })
+        assertEquals(listOf("Vieja"), curso(id).papelera.evaluaciones.map { it.evaluacion.nombre })
+    }
+
+    @Test
+    fun papeleraIdaYVuelta() = runTest {
+        val id = cursoNuevo()
+        repo.guardarUnidad(id, null, "Unidad 1", 100_000)
+        val unidad = curso(id).unidades[0].unidad
+        repo.guardarEvaluacion(unidad.id, null, "Examen", 50_000, 14_000)
+        repo.guardarEvaluacion(unidad.id, null, "Tarea", 50_000, 12_000)
+        val restaurar = RestaurarDePapelera(repo)
+
+        repo.enviarAPapelera(curso(id).unidades[0].evaluaciones[0])
+        repo.enviarAPapelera(unidad)
+        assertEquals(0, curso(id).unidades.size)
+        assertEquals(2, curso(id).papelera.cantidad)
+
+        // Restaurar la evaluación trae también la unidad, con su otra evaluación.
+        restaurar(curso(id).papelera.evaluaciones.single())
+        assertEquals(listOf("Examen", "Tarea"), curso(id).unidades.single().evaluaciones.map { it.nombre })
+        assertEquals(0, curso(id).papelera.cantidad)
+    }
+
+    @Test
+    fun vaciarSoloBorraLaPapeleraDelCurso() = runTest {
+        val id = cursoNuevo()
+        val otro = repo.crearCurso(curso(id).curso.cicloId, "Otro")
+        for (c in listOf(id, otro)) {
+            repo.guardarUnidad(c, null, "Unidad 1", 50_000)
+            repo.guardarUnidad(c, null, "Unidad 2", 50_000)
+            repo.guardarEvaluacion(curso(c).unidades[0].unidad.id, null, "Examen", 100_000, 14_000)
+            repo.enviarAPapelera(curso(c).unidades[0].evaluaciones[0])
+            repo.enviarAPapelera(curso(c).unidades[1].unidad)
+        }
+        repo.vaciarPapelera(id)
+        assertEquals(0, curso(id).papelera.cantidad)
+        assertEquals(1, curso(id).unidades.size)
+        assertEquals(2, curso(otro).papelera.cantidad)
+
+        repo.eliminarDefinitivamente(curso(otro).papelera.unidades.single().unidad)
+        assertEquals(1, curso(otro).papelera.cantidad)
+    }
+
+    @Test
+    fun cuentaLasNotasQueNoCabenEnOtraEscala() = runTest {
+        val id = cursoNuevo()
+        repo.guardarUnidad(id, null, "Unidad 1", 100_000)
+        val u = curso(id).unidades[0].unidad.id
+        listOf(5_000L, 14_000L, 0L, null).forEach { repo.guardarEvaluacion(u, null, "E", 25_000, it) }
+        assertEquals(0, repo.contarNotasFuera(Escala.PREDETERMINADA))
+        assertEquals(1, repo.contarNotasFuera(Escala(0, 10_000)))
+        assertEquals(2, repo.contarNotasFuera(Escala(1_000, 7_000)))
     }
 }

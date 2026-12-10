@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -315,27 +316,39 @@ fun CampoTexto(
     )
 }
 
+/** Confirmación de una acción. [destructiva]: el ícono y el botón van en rojo. */
 @Composable
 fun DialogoConfirmar(
     titulo: String,
     mensaje: String,
     textoConfirmar: String = "Eliminar",
     icono: ImageVector = Icons.Outlined.DeleteOutline,
+    destructiva: Boolean = true,
     onConfirmar: () -> Unit,
     onCancelar: () -> Unit,
 ) {
+    val esquema = MaterialTheme.colorScheme
+    val color = if (destructiva) LocalColoresEstado.current.desaprobado else esquema.primary
     AlertDialog(
         onDismissRequest = onCancelar,
-        icon = { Icon(icono, contentDescription = null) },
-        title = { Text(titulo) },
-        text = { Text(mensaje) },
+        containerColor = esquema.surfaceContainerLow,
+        icon = { IconoCuadro(icono, fondo = color.copy(alpha = 0.14f), color = color, tamano = 56.dp) },
+        title = { Text(titulo, textAlign = TextAlign.Center) },
+        text = { Text(mensaje, style = MaterialTheme.typography.bodyLarge) },
         confirmButton = {
-            TextButton(onClick = onConfirmar) {
-                Text(textoConfirmar, color = MaterialTheme.colorScheme.error)
-            }
+            Button(
+                onClick = onConfirmar,
+                colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = esquema.surfaceContainerLowest),
+            ) { Text(textoConfirmar) }
         },
         dismissButton = { TextButton(onClick = onCancelar) { Text("Cancelar") } },
     )
+}
+
+/** Qué pasa al eliminar desde un formulario. */
+enum class AvisoEliminar(val titulo: String, val mensaje: String, val boton: String) {
+    Definitivo("¿Eliminar?", "Se borrará también todo lo que contiene. Esta acción no se puede deshacer.", "Eliminar"),
+    Papelera("¿Mover a la papelera?", "Dejará de contar en el promedio. Podrás restaurarla desde la papelera del curso.", "Mover"),
 }
 
 /**
@@ -349,6 +362,7 @@ fun BottomSheetForm(
     onGuardar: () -> Unit,
     onCerrar: () -> Unit,
     onEliminar: (() -> Unit)? = null,
+    avisoEliminar: AvisoEliminar = AvisoEliminar.Definitivo,
     icono: ImageVector? = null,
     subtitulo: String? = null,
     contenido: @Composable () -> Unit,
@@ -405,8 +419,9 @@ fun BottomSheetForm(
     }
     if (confirmar && onEliminar != null) {
         DialogoConfirmar(
-            titulo = "¿Eliminar?",
-            mensaje = "Se borrará también todo lo que contiene. Esta acción no se puede deshacer.",
+            titulo = avisoEliminar.titulo,
+            mensaje = avisoEliminar.mensaje,
+            textoConfirmar = avisoEliminar.boton,
             onConfirmar = { confirmar = false; onEliminar() },
             onCancelar = { confirmar = false },
         )
