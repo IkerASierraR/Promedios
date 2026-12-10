@@ -11,25 +11,25 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface CicloDao {
     @Query("SELECT * FROM ciclo WHERE activo = 1 LIMIT 1")
-    fun observarActivo(): Flow<Ciclo?>
+    fun observarActivo(): Flow<CicloEntidad?>
 
     @Query("SELECT * FROM ciclo WHERE id = :id")
-    fun observar(id: Long): Flow<Ciclo?>
+    fun observar(id: Long): Flow<CicloEntidad?>
 
     @Query(
         """SELECT ciclo.*, (SELECT COUNT(*) FROM curso WHERE curso.cicloId = ciclo.id) AS cantidadCursos
            FROM ciclo WHERE activo = 0 ORDER BY creadoEn DESC"""
     )
-    fun observarHistorial(): Flow<List<CicloConConteo>>
+    fun observarHistorial(): Flow<List<CicloConteo>>
 
     @Insert
-    suspend fun insertar(ciclo: Ciclo): Long
+    suspend fun insertar(ciclo: CicloEntidad): Long
 
     @Update
-    suspend fun actualizar(ciclo: Ciclo)
+    suspend fun actualizar(ciclo: CicloEntidad)
 
     @Delete
-    suspend fun eliminar(ciclo: Ciclo)
+    suspend fun eliminar(ciclo: CicloEntidad)
 
     @Query("UPDATE ciclo SET activo = 0")
     suspend fun desactivarTodos()
@@ -51,7 +51,7 @@ interface CicloDao {
     @Transaction
     suspend fun crearActivo(nombre: String, ahora: Long): Long {
         desactivarTodos()
-        return insertar(Ciclo(nombre = nombre, activo = true, creadoEn = ahora))
+        return insertar(CicloEntidad(nombre = nombre, activo = true, creadoEn = ahora))
     }
 }
 
@@ -59,23 +59,27 @@ interface CicloDao {
 interface CursoDao {
     @Transaction
     @Query("SELECT * FROM curso WHERE cicloId = :cicloId ORDER BY orden, id")
-    fun observarCompletosDeCiclo(cicloId: Long): Flow<List<CursoCompleto>>
+    fun observarCompletosDeCiclo(cicloId: Long): Flow<List<CursoRelacion>>
 
     @Transaction
     @Query("SELECT * FROM curso WHERE id = :id")
-    fun observarCompleto(id: Long): Flow<CursoCompleto?>
+    fun observarCompleto(id: Long): Flow<CursoRelacion?>
+
+    @Transaction
+    @Query("SELECT * FROM curso WHERE id = :id")
+    suspend fun completo(id: Long): CursoRelacion?
 
     @Query("SELECT COALESCE(MAX(orden), -1) + 1 FROM curso WHERE cicloId = :cicloId")
     suspend fun siguienteOrden(cicloId: Long): Int
 
     @Insert
-    suspend fun insertar(curso: Curso): Long
+    suspend fun insertar(curso: CursoEntidad): Long
 
     @Update
-    suspend fun actualizar(curso: Curso)
+    suspend fun actualizar(curso: CursoEntidad)
 
     @Delete
-    suspend fun eliminar(curso: Curso)
+    suspend fun eliminar(curso: CursoEntidad)
 }
 
 @Dao
@@ -84,13 +88,13 @@ interface UnidadDao {
     suspend fun siguienteOrden(cursoId: Long): Int
 
     @Insert
-    suspend fun insertar(unidad: Unidad): Long
+    suspend fun insertar(unidad: UnidadEntidad): Long
 
     @Update
-    suspend fun actualizar(unidad: Unidad)
+    suspend fun actualizar(unidad: UnidadEntidad)
 
     @Delete
-    suspend fun eliminar(unidad: Unidad)
+    suspend fun eliminar(unidad: UnidadEntidad)
 }
 
 @Dao
@@ -99,11 +103,11 @@ interface EvaluacionDao {
     suspend fun siguienteOrden(unidadId: Long): Int
 
     @Insert
-    suspend fun insertar(evaluacion: Evaluacion): Long
+    suspend fun insertar(evaluacion: EvaluacionEntidad): Long
 
     @Update
-    suspend fun actualizar(evaluacion: Evaluacion)
+    suspend fun actualizar(evaluacion: EvaluacionEntidad)
 
     @Delete
-    suspend fun eliminar(evaluacion: Evaluacion)
+    suspend fun eliminar(evaluacion: EvaluacionEntidad)
 }

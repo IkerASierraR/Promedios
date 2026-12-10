@@ -51,8 +51,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.promedio.app.data.prefs.Tema
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.promedio.app.domain.Tema
 import com.promedio.app.domain.DecimalParser
 import com.promedio.app.ui.AjustesViewModel
 import com.promedio.app.ui.HistorialViewModel
@@ -61,13 +61,12 @@ import com.promedio.app.ui.componentes.EstadoVacio
 import com.promedio.app.ui.componentes.Tarjeta
 import com.promedio.app.ui.componentes.errorDecimal
 import com.promedio.app.ui.componentes.valorDecimal
-import com.promedio.app.ui.container
 
 /** 3.6 Historial de ciclos cerrados. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistorialScreen(onAbrirCiclo: (Long) -> Unit) {
-    val vm: HistorialViewModel = viewModel(factory = HistorialViewModel.factory(container()))
+    val vm: HistorialViewModel = hiltViewModel()
     val ciclos by vm.ciclos.collectAsStateWithLifecycle()
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -124,7 +123,7 @@ fun HistorialScreen(onAbrirCiclo: (Long) -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AjustesScreen() {
-    val vm: AjustesViewModel = viewModel(factory = AjustesViewModel.factory(container()))
+    val vm: AjustesViewModel = hiltViewModel()
     val ajustes by vm.ajustes.collectAsStateWithLifecycle()
     var texto by rememberSaveable { mutableStateOf<String?>(null) }
     var guardado by rememberSaveable { mutableStateOf(false) }

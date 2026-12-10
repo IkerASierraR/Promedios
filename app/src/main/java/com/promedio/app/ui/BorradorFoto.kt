@@ -4,7 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.promedio.app.data.repo.UnidadImportada
+import com.promedio.app.domain.UnidadImportada
 import com.promedio.app.domain.Calculadora
 import com.promedio.app.domain.DecimalParser
 import com.promedio.app.domain.EvalCalc

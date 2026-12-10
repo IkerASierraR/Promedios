@@ -26,20 +26,10 @@
             </intent-filter>
         </activity>
 
-        <!-- Foto temporal que escribe la app de cámara (no hace falta permiso de cámara). -->
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fotos"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/rutas_fotos" />
-        </provider>
-
         <!-- ML Kit intenta enviar estadísticas de uso; sin este servicio no tiene a dónde mandarlas. -->
         <service
             android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:ignore="MissingClass"
             tools:node="remove" />
     </application>
 </manifest>

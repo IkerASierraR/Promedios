@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "PromedioAcademico"
-include(":app")
+include(":app", ":domain", ":data", ":widget")

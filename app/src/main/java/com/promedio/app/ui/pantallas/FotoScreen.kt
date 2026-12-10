@@ -44,15 +44,15 @@ import com.promedio.app.ui.componentes.Tarjeta
 /** Elegir entre tomar una foto o subir una imagen. Los lanzadores viven aunque la hoja esté cerrada. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FotoSheet(visible: Boolean, uriParaCamara: () -> Uri, onFoto: (Uri) -> Unit, onCerrar: () -> Unit) {
+fun FotoSheet(visible: Boolean, uriParaCamara: () -> String, onFoto: (String) -> Unit, onCerrar: () -> Unit) {
     val context = LocalContext.current
     var uriCamara by rememberSaveable { mutableStateOf<Uri?>(null) }
     val camara = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { tomada ->
         val uri = uriCamara
-        if (tomada && uri != null) onFoto(uri)
+        if (tomada && uri != null) onFoto(uri.toString())
     }
     val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) onFoto(uri)
+        if (uri != null) onFoto(uri.toString())
     }
     if (!visible) return
     ModalBottomSheet(
@@ -77,7 +77,7 @@ fun FotoSheet(visible: Boolean, uriParaCamara: () -> Uri, onFoto: (Uri) -> Unit,
                 }
             }
             OpcionFoto(Icons.Outlined.PhotoCamera, "Tomar foto", "De frente, con buena luz y la tabla completa") {
-                val uri = uriParaCamara()
+                val uri = Uri.parse(uriParaCamara())
                 uriCamara = uri
                 try {
                     camara.launch(uri)

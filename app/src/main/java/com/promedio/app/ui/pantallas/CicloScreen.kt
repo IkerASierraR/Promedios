@@ -46,15 +46,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.promedio.app.data.db.Ciclo
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.promedio.app.domain.Ciclo
 import com.promedio.app.ui.CicloViewModel
 import com.promedio.app.ui.componentes.BottomSheetForm
 import com.promedio.app.ui.componentes.CampoTexto
 import com.promedio.app.ui.componentes.CursoCard
 import com.promedio.app.ui.componentes.DialogoConfirmar
 import com.promedio.app.ui.componentes.EstadoVacio
-import com.promedio.app.ui.container
 import com.promedio.app.ui.theme.EstiloNumero
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Spacer
@@ -73,11 +72,11 @@ fun CicloScreen(
     onAbrirCurso: (Long) -> Unit,
     onVolver: (() -> Unit)? = null,
 ) {
-    val c = container()
-    val vm: CicloViewModel = viewModel(key = "ciclo-$cicloId", factory = CicloViewModel.factory(c, cicloId))
+    val vm = hiltViewModel<CicloViewModel, CicloViewModel.Factory>(key = "ciclo-$cicloId") { it.crear(cicloId) }
     val ui by vm.ui.collectAsStateWithLifecycle()
     val esInicio = cicloId == null
-    val ciclo = ui.ciclo
+    val ciclo = ui.valor?.ciclo
+    val cursos = ui.valor?.cursos.orEmpty()
     val soloLectura = !esInicio || ciclo?.activo != true
 
     var menu by remember { mutableStateOf(false) }
@@ -155,7 +154,7 @@ fun CicloScreen(
                 ) {
                     if (esInicio) Button(onClick = { formCiclo = FormCiclo(null) }) { Text("Crear ciclo") }
                 }
-                ui.cursos.isEmpty() -> EstadoVacio(
+                cursos.isEmpty() -> EstadoVacio(
                     if (soloLectura) "Este ciclo no tiene cursos" else "Agrega tu primer curso",
                     icono = Icons.Outlined.AutoStories,
                     descripcion = if (soloLectura) null else "Luego le sumas unidades y evaluaciones.",
@@ -164,8 +163,8 @@ fun CicloScreen(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    item { ResumenCiclo(ui.cursos.map { it.estado }) }
-                    items(ui.cursos, key = { it.curso.id }) { r ->
+                    item { ResumenCiclo(cursos.map { it.estado }) }
+                    items(cursos, key = { it.curso.id }) { r ->
                         CursoCard(r.curso.nombre, r.promedio, r.estado) { onAbrirCurso(r.curso.id) }
                     }
                 }

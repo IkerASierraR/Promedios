@@ -11,34 +11,38 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.promedio.app.domain.LectorDeFotos
 import com.promedio.app.domain.LectorTabla
 import com.promedio.app.domain.Palabra
 import com.promedio.app.domain.UnidadLeida
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import javax.inject.Inject
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.math.hypot
 
 /** Lee una tabla de notas de una imagen. Todo ocurre en el celular, sin internet. */
-class LectorFoto(private val context: Context) {
+class LectorFoto @Inject constructor(@ApplicationContext private val context: Context) : LectorDeFotos {
 
     private val carpeta get() = File(context.cacheDir, "fotos")
 
-    /** Archivo temporal donde la app de cámara guarda la foto. */
-    fun uriParaCamara(): Uri {
+    override fun uriParaCamara(): String {
         carpeta.mkdirs()
-        return FileProvider.getUriForFile(context, "${context.packageName}.fotos", File(carpeta, "foto.jpg"))
+        return FileProvider.getUriForFile(context, "${context.packageName}.fotos", File(carpeta, "foto.jpg")).toString()
     }
 
-    fun borrarTemporales() {
+    override suspend fun leer(uri: String): List<UnidadLeida> = try {
+        interpretar(Uri.parse(uri))
+    } finally {
         carpeta.deleteRecursively()
     }
 
-    suspend fun leer(uri: Uri): List<UnidadLeida> = withContext(Dispatchers.Default) {
+    private suspend fun interpretar(uri: Uri): List<UnidadLeida> = withContext(Dispatchers.Default) {
         val texto = reconocer(cargar(uri))
         val lineas = texto.textBlocks.flatMap { it.lines }
         val angulos = lineas.filter { it.text.length >= 5 }.map { it.angle }.sorted()

@@ -6,7 +6,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [Ciclo::class, Curso::class, Unidad::class, Evaluacion::class],
+    entities = [CicloEntidad::class, CursoEntidad::class, UnidadEntidad::class, EvaluacionEntidad::class],
     version = 1,
     exportSchema = true,
 )

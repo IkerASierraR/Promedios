@@ -1,13 +1,7 @@
 package com.promedio.app
 
 import android.app.Application
+import dagger.hilt.android.HiltAndroidApp
 
-class PromedioApp : Application() {
-    lateinit var container: AppContainer
-        private set
-
-    override fun onCreate() {
-        super.onCreate()
-        container = AppContainer(this)
-    }
-}
+@HiltAndroidApp
+class PromedioApp : Application()

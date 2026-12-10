@@ -24,7 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -33,7 +33,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.promedio.app.data.prefs.Tema
+import com.promedio.app.domain.Tema
 import com.promedio.app.ui.pantallas.AjustesScreen
 import com.promedio.app.ui.pantallas.CicloScreen
 import com.promedio.app.ui.pantallas.CursoScreen
@@ -61,7 +61,7 @@ private val PESTANAS = listOf(
 
 @Composable
 fun PromedioAppUi() {
-    val vm: AjustesViewModel = viewModel(factory = AjustesViewModel.factory(container()))
+    val vm: AjustesViewModel = hiltViewModel()
     val ajustes by vm.ajustes.collectAsStateWithLifecycle()
     val a = ajustes
 

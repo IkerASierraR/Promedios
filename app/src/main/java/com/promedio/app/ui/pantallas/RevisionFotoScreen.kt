@@ -67,8 +67,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.promedio.app.data.repo.UnidadImportada
-import com.promedio.app.data.repo.mismoNombre
+import com.promedio.app.domain.UnidadImportada
+import com.promedio.app.domain.mismoNombre
 import com.promedio.app.domain.DecimalParser
 import com.promedio.app.ui.BorradorFoto
 import com.promedio.app.ui.EvalBorrador

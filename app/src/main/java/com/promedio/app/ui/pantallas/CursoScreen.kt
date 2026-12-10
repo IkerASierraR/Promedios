@@ -67,12 +67,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.promedio.app.data.db.Curso
-import com.promedio.app.data.db.Evaluacion
-import com.promedio.app.data.db.Unidad
-import com.promedio.app.data.db.UnidadConEvaluaciones
-import com.promedio.app.data.repo.aCalc
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.promedio.app.domain.Curso
+import com.promedio.app.domain.Evaluacion
+import com.promedio.app.domain.Unidad
+import com.promedio.app.domain.UnidadConEvaluaciones
+import com.promedio.app.domain.aCalc
+import com.promedio.app.domain.Advertencia
 import com.promedio.app.domain.Calculadora
 import com.promedio.app.domain.DecimalParser
 import com.promedio.app.domain.Estado
@@ -91,7 +92,6 @@ import com.promedio.app.ui.componentes.Rotulo
 import com.promedio.app.ui.componentes.Tarjeta
 import com.promedio.app.ui.componentes.errorDecimal
 import com.promedio.app.ui.componentes.valorDecimal
-import com.promedio.app.ui.container
 import com.promedio.app.ui.theme.EstiloNumero
 import com.promedio.app.ui.theme.LocalColoresEstado
 import java.math.BigDecimal
@@ -102,24 +102,18 @@ private sealed interface Form {
     data class EvalF(val unidadId: Long, val eval: Evaluacion?) : Form
 }
 
-/** Nombre automático para una unidad nueva: "Unidad N" (N = siguiente número libre). */
-internal fun siguienteNombreUnidad(nombres: List<String>): String {
-    val patron = Regex("""(?i)^\s*unidad\s+(\d+)\s*$""")
-    val mayor = nombres.mapNotNull { patron.find(it)?.groupValues?.get(1)?.toIntOrNull() }.maxOrNull() ?: 0
-    return "Unidad ${maxOf(nombres.size, mayor) + 1}"
-}
-
 /** 3.3 Detalle de curso. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
-    val c = container()
-    val vm: CursoViewModel = viewModel(key = "curso-$cursoId", factory = CursoViewModel.factory(c, cursoId))
-    val ui by vm.ui.collectAsStateWithLifecycle()
+    val vm = hiltViewModel<CursoViewModel, CursoViewModel.Factory>(key = "curso-$cursoId") { it.crear(cursoId) }
+    val carga by vm.ui.collectAsStateWithLifecycle()
+    val detalle = carga.valor
     var form by remember { mutableStateOf<Form?>(null) }
     var necesito by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(ui.existe) { if (!ui.existe) onVolver() }
+    val existe = carga.cargando || detalle != null
+    LaunchedEffect(existe) { if (!existe) onVolver() }
 
     val foto by vm.foto.collectAsStateWithLifecycle()
     var elegirFoto by rememberSaveable { mutableStateOf(false) }
@@ -127,7 +121,7 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
         is FotoEstado.Revisar -> {
             RevisionFotoScreen(
                 borrador = f.borrador,
-                existentes = ui.unidades.map { it.unidad.nombre },
+                existentes = detalle?.unidades.orEmpty().map { it.unidad.nombre },
                 onGuardar = vm::guardarFoto,
                 onCerrar = vm::descartarFoto,
             )
@@ -154,7 +148,7 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
             TopAppBar(
                 title = {
                     Text(
-                        ui.curso?.nombre ?: "",
+                        detalle?.curso?.nombre ?: "",
                         style = MaterialTheme.typography.titleLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -164,16 +158,15 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
                     IconButton(onClick = onVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") }
                 },
                 actions = {
-                    val curso = ui.curso
-                    if (curso != null && !ui.soloLectura) {
-                        IconButton(onClick = { form = Form.CursoF(curso) }) { Icon(Icons.Outlined.Edit, "Editar curso") }
+                    if (detalle != null && !detalle.soloLectura) {
+                        IconButton(onClick = { form = Form.CursoF(detalle.curso) }) { Icon(Icons.Outlined.Edit, "Editar curso") }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
         floatingActionButton = {
-            if (!ui.soloLectura && ui.curso != null) {
+            if (detalle != null && !detalle.soloLectura) {
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     ExtendedFloatingActionButton(
                         onClick = { elegirFoto = true },
@@ -194,10 +187,12 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
         },
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
-            if (ui.cargando || ui.curso == null) {
+            val ui = detalle
+            if (ui == null) {
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
                 return@Box
             }
+            val conAdvertencia = ui.advertencias.filterIsInstance<Advertencia.PorcentajesEvaluaciones>().map { it.unidadId }
             LazyColumn(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 172.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -208,7 +203,7 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
                 if (ui.tienePendientes) {
                     item { BotonNecesito { necesito = true } }
                 }
-                if (ui.advertencias.isNotEmpty()) item { AdvertenciaBanner(ui.advertencias) }
+                if (ui.advertencias.isNotEmpty()) item { AdvertenciaBanner(ui.advertencias.map { it.mensaje() }) }
                 if (ui.unidades.isEmpty()) {
                     item {
                         EstadoVacio(
@@ -232,7 +227,7 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
                 items(ui.unidades, key = { it.unidad.id }) { u ->
                     UnidadCard(
                         u = u,
-                        advertencia = u.unidad.id in ui.unidadesConAdvertencia,
+                        advertencia = u.unidad.id in conAdvertencia,
                         soloLectura = ui.soloLectura,
                         onEditarUnidad = { form = Form.UnidadF(u.unidad) },
                         onAgregarEval = { form = Form.EvalF(u.unidad.id, null) },
@@ -243,7 +238,6 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
         }
     }
 
-    val curso = ui.curso
     when (val f = form) {
         null -> Unit
         is Form.CursoF -> FormCurso(
@@ -252,13 +246,13 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
             onEliminar = { vm.eliminarCurso(f.curso); form = null },
             onCerrar = { form = null },
         )
-        is Form.UnidadF -> if (curso != null) FormUnidad(
+        is Form.UnidadF -> FormUnidad(
             unidad = f.unidad,
-            nombreSugerido = siguienteNombreUnidad(ui.unidades.map { it.unidad.nombre }),
+            nombreSugerido = vm.nombreSugerido(),
             // La unidad más reciente que tenga evaluaciones sirve de plantilla.
-            plantilla = if (f.unidad == null) ui.unidades.lastOrNull { it.evaluaciones.isNotEmpty() } else null,
+            plantilla = if (f.unidad == null) detalle?.unidades?.lastOrNull { it.evaluaciones.isNotEmpty() } else null,
             onGuardar = { nombre, pct, copia ->
-                vm.guardarUnidad(curso.id, f.unidad, nombre, pct, copia)
+                vm.guardarUnidad(f.unidad, nombre, pct, copia)
                 form = null
             },
             onEliminar = f.unidad?.let { u -> { vm.eliminarUnidad(u); form = null } },
@@ -272,9 +266,8 @@ fun CursoScreen(cursoId: Long, onVolver: () -> Unit) {
         )
     }
 
-    val calc = ui.calc
-    if (necesito && calc != null && ui.tienePendientes) {
-        NecesitoSheet(curso = calc, aprobatoriaMil = ui.aprobatoriaMil, onCerrar = { necesito = false })
+    if (necesito && detalle != null && detalle.tienePendientes) {
+        NecesitoSheet(curso = detalle.calc, aprobatoriaMil = detalle.aprobatoriaMil, onCerrar = { necesito = false })
     }
 }
 

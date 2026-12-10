@@ -24,7 +24,7 @@ import com.promedio.app.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.promedio.app.data.prefs.Tema
+import com.promedio.app.domain.Tema
 
 /**
  * Identidad "Cuaderno": tinta índigo sobre papel cálido, con un acento ámbar de resaltador.

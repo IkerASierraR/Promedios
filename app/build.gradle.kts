@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
 }
 
 android {
@@ -72,11 +73,12 @@ kotlin {
     }
 }
 
-ksp {
-    arg("room.schemaLocation", "$rootDir/schemas")
-}
-
 dependencies {
+    implementation(project(":domain"))
+    // Solo para armar el APK y el grafo de Hilt: el código de :app usa las interfaces de :domain.
+    implementation(project(":data"))
+    implementation(project(":widget"))
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -91,14 +93,9 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
-    implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
-    ksp(libs.androidx.room.compiler)
-
-    implementation(libs.androidx.datastore.preferences)
-
-    // Lectura de texto en fotos, con el modelo incluido en el APK: funciona sin internet.
-    implementation(libs.mlkit.text.recognition)
+    implementation(libs.hilt.android)
+    implementation(libs.androidx.hilt.viewmodel.compose)
+    ksp(libs.hilt.compiler)
 
     testImplementation(libs.junit)
 }

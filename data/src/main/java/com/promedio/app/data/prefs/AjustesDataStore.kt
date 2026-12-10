@@ -8,28 +8,20 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.promedio.app.domain.Ajustes
+import com.promedio.app.domain.RepositorioAjustes
+import com.promedio.app.domain.Tema
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "ajustes")
 
-enum class Tema(val clave: String) {
-    CLARO("claro"), OSCURO("oscuro"), SISTEMA("sistema");
-
-    companion object {
-        fun desde(clave: String?): Tema = entries.firstOrNull { it.clave == clave } ?: SISTEMA
-    }
-}
-
-data class Ajustes(
-    /** null -> primer arranque (R20). */
-    val notaAprobatoriaMil: Long?,
-    val tema: Tema,
-    /** Usar los colores del fondo de pantalla (Android 12+) en vez de la paleta propia. */
-    val colorDinamico: Boolean = false,
-)
-
-class SettingsRepository(private val context: Context) {
+/** Ajustes en DataStore ("ajustes"). Las claves no se renombran: los datos de versiones anteriores dependen de ellas. */
+@Singleton
+class AjustesDataStore @Inject constructor(@ApplicationContext private val context: Context) : RepositorioAjustes {
 
     private object Claves {
         val NOTA_APROBATORIA = longPreferencesKey("notaAprobatoriaMil")
@@ -37,7 +29,7 @@ class SettingsRepository(private val context: Context) {
         val COLOR_DINAMICO = booleanPreferencesKey("colorDinamico")
     }
 
-    val ajustes: Flow<Ajustes> = context.dataStore.data.map { p ->
+    override val ajustes: Flow<Ajustes> = context.dataStore.data.map { p ->
         Ajustes(
             notaAprobatoriaMil = p[Claves.NOTA_APROBATORIA],
             tema = Tema.desde(p[Claves.TEMA]),
@@ -45,15 +37,15 @@ class SettingsRepository(private val context: Context) {
         )
     }
 
-    suspend fun guardarNotaAprobatoria(milesimas: Long) {
+    override suspend fun guardarNotaAprobatoria(milesimas: Long) {
         context.dataStore.edit { it[Claves.NOTA_APROBATORIA] = milesimas }
     }
 
-    suspend fun guardarTema(tema: Tema) {
+    override suspend fun guardarTema(tema: Tema) {
         context.dataStore.edit { it[Claves.TEMA] = tema.clave }
     }
 
-    suspend fun guardarColorDinamico(activo: Boolean) {
+    override suspend fun guardarColorDinamico(activo: Boolean) {
         context.dataStore.edit { it[Claves.COLOR_DINAMICO] = activo }
     }
 }
