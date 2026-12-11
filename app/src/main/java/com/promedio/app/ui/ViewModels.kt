@@ -23,7 +23,9 @@ import com.promedio.app.domain.casos.CursoDetalle
 import com.promedio.app.domain.casos.ObservarCiclo
 import com.promedio.app.domain.casos.ObservarCurso
 import com.promedio.app.domain.casos.ObservarHistorico
+import com.promedio.app.domain.casos.ObservarResumen
 import com.promedio.app.domain.casos.RestaurarDePapelera
+import com.promedio.app.domain.casos.ResumenCiclo
 import com.promedio.app.domain.casos.SugerirNombreUnidad
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -120,6 +122,21 @@ class EvolucionCursoViewModel @AssistedInject constructor(
     @AssistedFactory
     interface Factory {
         fun crear(cursoId: Long): EvolucionCursoViewModel
+    }
+}
+
+// ---------------- Resumen del ciclo ----------------
+
+@HiltViewModel(assistedFactory = ResumenViewModel.Factory::class)
+class ResumenViewModel @AssistedInject constructor(
+    @Assisted cicloId: Long,
+    observarResumen: ObservarResumen,
+) : ViewModel() {
+    val ui: StateFlow<Carga<ResumenCiclo>> = observarResumen(cicloId).map { Carga(false, it) }.estado(this, Carga())
+
+    @AssistedFactory
+    interface Factory {
+        fun crear(cicloId: Long): ResumenViewModel
     }
 }
 

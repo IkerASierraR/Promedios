@@ -46,6 +46,7 @@ import com.promedio.app.ui.pantallas.EvolucionCicloScreen
 import com.promedio.app.ui.pantallas.EvolucionCursoScreen
 import com.promedio.app.ui.pantallas.HistorialScreen
 import com.promedio.app.ui.pantallas.PrimerArranqueScreen
+import com.promedio.app.ui.pantallas.ResumenScreen
 import com.promedio.app.ui.theme.PromedioTheme
 
 object Rutas {
@@ -57,6 +58,8 @@ object Rutas {
     const val EVOLUCION = "evolucion"
     const val EVOLUCION_CICLO = "evolucion/ciclo/{id}"
     const val EVOLUCION_CURSO = "evolucion/curso/{id}"
+    const val RESUMEN = "resumen/{id}"
+    fun resumen(id: Long) = "resumen/$id"
     fun evolucionCiclo(id: Long) = "evolucion/ciclo/$id"
     fun evolucionCurso(id: Long) = "evolucion/curso/$id"
     fun curso(id: Long) = "curso/$id"
@@ -154,10 +157,14 @@ private fun NavegacionPrincipal(acceso: Acceso?, onAccesoAtendido: () -> Unit) {
                     onCrearCicloAbierto = { crearCiclo = false },
                     onAbrirCurso = { nav.navigate(Rutas.curso(it)) },
                     onEvolucion = { nav.navigate(Rutas.EVOLUCION) },
+                    onResumen = { nav.navigate(Rutas.resumen(it)) },
                 )
             }
             composable(Rutas.HISTORIAL) {
-                HistorialScreen(onAbrirCiclo = { nav.navigate(Rutas.ciclo(it)) })
+                HistorialScreen(
+                    onAbrirCiclo = { nav.navigate(Rutas.ciclo(it)) },
+                    onResumen = { nav.navigate(Rutas.resumen(it)) },
+                )
             }
             composable(Rutas.AJUSTES) { AjustesScreen() }
             composable(Rutas.CURSO, arguments = listOf(navArgument("id") { type = NavType.LongType })) { e ->
@@ -167,6 +174,9 @@ private fun NavegacionPrincipal(acceso: Acceso?, onAccesoAtendido: () -> Unit) {
                     onEvolucion = { nav.navigate(Rutas.evolucionCurso(id)) },
                     onVolver = { nav.popBackStack() },
                 )
+            }
+            composable(Rutas.RESUMEN, arguments = listOf(navArgument("id") { type = NavType.LongType })) { e ->
+                ResumenScreen(e.arguments!!.getLong("id"), onListo = { nav.popBackStack() })
             }
             composable(Rutas.EVOLUCION) { EvolucionCicloScreen(cicloId = null, onVolver = { nav.popBackStack() }) }
             composable(Rutas.EVOLUCION_CICLO, arguments = listOf(navArgument("id") { type = NavType.LongType })) { e ->
@@ -181,6 +191,7 @@ private fun NavegacionPrincipal(acceso: Acceso?, onAccesoAtendido: () -> Unit) {
                     cicloId = id,
                     onAbrirCurso = { nav.navigate(Rutas.curso(it)) },
                     onEvolucion = { nav.navigate(Rutas.evolucionCiclo(id)) },
+                    onResumen = { nav.navigate(Rutas.resumen(it)) },
                     onVolver = { nav.popBackStack() },
                 )
             }

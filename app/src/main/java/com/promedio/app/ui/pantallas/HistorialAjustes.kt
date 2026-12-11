@@ -39,6 +39,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -67,7 +68,7 @@ import com.promedio.app.ui.componentes.Tarjeta
 /** 3.6 Historial de ciclos cerrados. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HistorialScreen(onAbrirCiclo: (Long) -> Unit) {
+fun HistorialScreen(onAbrirCiclo: (Long) -> Unit, onResumen: (Long) -> Unit) {
     val vm: HistorialViewModel = hiltViewModel()
     val ciclos by vm.ciclos.collectAsStateWithLifecycle()
     Scaffold(
@@ -94,7 +95,10 @@ fun HistorialScreen(onAbrirCiclo: (Long) -> Unit) {
                 ) {
                     items(lista, key = { it.ciclo.id }) { item ->
                         Tarjeta(onClick = { onAbrirCiclo(item.ciclo.id) }) {
-                            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
                                 IconoCuadro(Icons.Outlined.Archive)
                                 Spacer(Modifier.width(14.dp))
                                 Column(Modifier.weight(1f)) {
@@ -107,6 +111,9 @@ fun HistorialScreen(onAbrirCiclo: (Long) -> Unit) {
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
+                                }
+                                if (item.cantidadCursos > 0) {
+                                    TextButton(onClick = { onResumen(item.ciclo.id) }) { Text("Ver resumen") }
                                 }
                                 Icon(
                                     Icons.AutoMirrored.Filled.KeyboardArrowRight, null,

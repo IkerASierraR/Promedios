@@ -216,6 +216,54 @@ fun ReglaAprobatoria(
     }
 }
 
+/** Línea bajo la regla de [BloquePromedio]. */
+class PieBloque(val icono: ImageVector, val texto: String)
+
+/** Bloque protagonista: promedio grande sobre tinta y regla de la escala con la marca aprobatoria. */
+@Composable
+fun BloquePromedio(rotulo: String, promedio: BigDecimal, estado: Estado, pie: PieBloque? = null) {
+    val c = LocalColoresEstado.current
+    val tinta = c.sobreTinta
+    val reglas = LocalReglas.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(c.tinta, RoundedCornerShape(28.dp))
+            .padding(horizontal = 20.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Rotulo(rotulo, Modifier.weight(1f), color = tinta.copy(alpha = 0.72f))
+            EstadoBadge(estado, color = tinta, fondo = tinta.copy(alpha = 0.14f))
+        }
+        PromedioGrande(promedio, estado, color = tinta)
+        ReglaAprobatoria(
+            promedio = promedio,
+            colorRelleno = c.resaltador,
+            colorPista = tinta.copy(alpha = 0.18f),
+            colorMarca = tinta,
+        )
+        Row(Modifier.fillMaxWidth()) {
+            Text(reglas.escala.minima, style = MaterialTheme.typography.labelMedium.merge(EstiloNumero), color = tinta.copy(alpha = 0.6f))
+            Spacer(Modifier.weight(1f))
+            Text(
+                "Aprobatoria ${DecimalParser.formatear(reglas.aprobatoriaMil)}",
+                style = MaterialTheme.typography.labelMedium.merge(EstiloNumero),
+                color = tinta.copy(alpha = 0.85f),
+            )
+            Spacer(Modifier.weight(1f))
+            Text(reglas.escala.maxima, style = MaterialTheme.typography.labelMedium.merge(EstiloNumero), color = tinta.copy(alpha = 0.6f))
+        }
+        if (pie != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(pie.icono, null, tint = tinta.copy(alpha = 0.7f), modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(pie.texto, style = MaterialTheme.typography.bodySmall, color = tinta.copy(alpha = 0.7f))
+            }
+        }
+    }
+}
+
 /** Cuadro tonal con un ícono (reemplaza a los emojis). */
 @Composable
 fun IconoCuadro(

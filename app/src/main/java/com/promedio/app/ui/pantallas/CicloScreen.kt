@@ -18,6 +18,7 @@ import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.Summarize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -74,6 +75,8 @@ fun CicloScreen(
     cicloId: Long?,
     onAbrirCurso: (Long) -> Unit,
     onEvolucion: () -> Unit,
+    /** Ver el resumen de un ciclo: al cerrarlo o desde el menú de uno ya cerrado. */
+    onResumen: (Long) -> Unit,
     onVolver: (() -> Unit)? = null,
     /** Abrir directamente el formulario de ciclo nuevo (acceso directo sin ciclo activo). */
     crearCiclo: Boolean = false,
@@ -134,6 +137,9 @@ fun CicloScreen(
                                     menu = false; confirmarCerrar = true
                                 })
                             } else {
+                                DropdownMenuItem(text = { Text("Ver resumen") }, leadingIcon = { Icon(Icons.Outlined.Summarize, null) }, onClick = {
+                                    menu = false; onResumen(ciclo.id)
+                                })
                                 DropdownMenuItem(text = { Text("Reactivar ciclo") }, leadingIcon = { Icon(Icons.Outlined.Restore, null) }, onClick = {
                                     menu = false; vm.reactivarCiclo(ciclo); onVolver?.invoke()
                                 })
@@ -194,7 +200,13 @@ fun CicloScreen(
             icono = Icons.Outlined.School,
             puedeGuardar = nombre.isNotBlank(),
             onGuardar = {
-                if (f.ciclo == null) vm.crearCiclo(nombre) else vm.renombrarCiclo(f.ciclo, nombre)
+                if (f.ciclo == null) {
+                    vm.crearCiclo(nombre)
+                    // Crear uno nuevo también cierra el actual.
+                    if (ciclo != null && cursos.isNotEmpty()) onResumen(ciclo.id)
+                } else {
+                    vm.renombrarCiclo(f.ciclo, nombre)
+                }
                 formCiclo = null
             },
             onCerrar = { formCiclo = null },
@@ -237,7 +249,12 @@ fun CicloScreen(
             textoConfirmar = "Cerrar ciclo",
             icono = Icons.Outlined.Archive,
             destructiva = false,
-            onConfirmar = { vm.cerrarCiclo(ciclo); confirmarCerrar = false },
+            onConfirmar = {
+                vm.cerrarCiclo(ciclo)
+                confirmarCerrar = false
+                // Sin cursos no hay nada que resumir.
+                if (cursos.isNotEmpty()) onResumen(ciclo.id)
+            },
             onCancelar = { confirmarCerrar = false },
         )
     }

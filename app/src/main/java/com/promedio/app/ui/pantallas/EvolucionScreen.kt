@@ -229,7 +229,7 @@ private fun EvolucionCurso(curso: CursoDetalle) {
     )
 }
 
-private class Fila(val titulo: String, val detalle: String?, val valor: String?, val estado: Estado?)
+internal class Fila(val titulo: String, val detalle: String?, val valor: String?, val estado: Estado?)
 
 /** Valor elegido, gráfico y la lista con los mismos datos. */
 @Composable
@@ -277,14 +277,15 @@ private fun Contenido(
     }
 }
 
+/** Fila con nombre, estado o detalle, y su nota. */
 @Composable
-private fun FilaValor(f: Fila, numero: Int?, elegida: Boolean, onClick: () -> Unit) {
+internal fun FilaValor(f: Fila, numero: Int? = null, elegida: Boolean = false, onClick: (() -> Unit)? = null) {
     val esquema = MaterialTheme.colorScheme
     Row(
         Modifier
             .fillMaxWidth()
             .background(if (elegida) esquema.primaryContainer.copy(alpha = 0.45f) else esquema.surfaceContainerLow)
-            .clickable(onClick = onClick)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

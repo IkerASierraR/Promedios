@@ -83,14 +83,13 @@ import com.promedio.app.ui.FotoEstado
 import com.promedio.app.ui.LocalReglas
 import com.promedio.app.ui.componentes.AdvertenciaBanner
 import com.promedio.app.ui.componentes.AvisoEliminar
+import com.promedio.app.ui.componentes.BloquePromedio
 import com.promedio.app.ui.componentes.BottomSheetForm
+import com.promedio.app.ui.componentes.PieBloque
 import com.promedio.app.ui.componentes.CampoDecimal
 import com.promedio.app.ui.componentes.CampoTexto
-import com.promedio.app.ui.componentes.EstadoBadge
 import com.promedio.app.ui.componentes.EstadoVacio
 import com.promedio.app.ui.componentes.NotaChip
-import com.promedio.app.ui.componentes.PromedioGrande
-import com.promedio.app.ui.componentes.ReglaAprobatoria
 import com.promedio.app.ui.componentes.Rotulo
 import com.promedio.app.ui.componentes.Tarjeta
 import com.promedio.app.ui.componentes.errorDecimal
@@ -203,7 +202,10 @@ fun CursoScreen(cursoId: Long, onEvolucion: () -> Unit, onVolver: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
-                    EncabezadoCurso(ui.promedio, ui.estado, ui.soloLectura)
+                    BloquePromedio(
+                        "Promedio del curso", ui.promedio, ui.estado,
+                        if (ui.soloLectura) PieBloque(Icons.Outlined.Lock, "Ciclo cerrado · solo lectura") else null,
+                    )
                 }
                 if (ui.tienePendientes) {
                     item { BotonNecesito { necesito = true } }
@@ -288,51 +290,6 @@ fun CursoScreen(cursoId: Long, onEvolucion: () -> Unit, onVolver: () -> Unit) {
     }
     if (necesito && detalle != null && detalle.tienePendientes) {
         NecesitoSheet(curso = detalle.calc, calcular = vm::notaNecesaria, onCerrar = { necesito = false })
-    }
-}
-
-/** Bloque protagonista: promedio grande sobre tinta y regla de la escala con la marca aprobatoria. */
-@Composable
-private fun EncabezadoCurso(promedio: BigDecimal, estado: Estado, soloLectura: Boolean) {
-    val c = LocalColoresEstado.current
-    val tinta = c.sobreTinta
-    val reglas = LocalReglas.current
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(c.tinta, RoundedCornerShape(28.dp))
-            .padding(horizontal = 20.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Rotulo("Promedio del curso", Modifier.weight(1f), color = tinta.copy(alpha = 0.72f))
-            EstadoBadge(estado, color = tinta, fondo = tinta.copy(alpha = 0.14f))
-        }
-        PromedioGrande(promedio, estado, color = tinta)
-        ReglaAprobatoria(
-            promedio = promedio,
-            colorRelleno = c.resaltador,
-            colorPista = tinta.copy(alpha = 0.18f),
-            colorMarca = tinta,
-        )
-        Row(Modifier.fillMaxWidth()) {
-            Text(reglas.escala.minima, style = MaterialTheme.typography.labelMedium.merge(EstiloNumero), color = tinta.copy(alpha = 0.6f))
-            Spacer(Modifier.weight(1f))
-            Text(
-                "Aprobatoria ${DecimalParser.formatear(reglas.aprobatoriaMil)}",
-                style = MaterialTheme.typography.labelMedium.merge(EstiloNumero),
-                color = tinta.copy(alpha = 0.85f),
-            )
-            Spacer(Modifier.weight(1f))
-            Text(reglas.escala.maxima, style = MaterialTheme.typography.labelMedium.merge(EstiloNumero), color = tinta.copy(alpha = 0.6f))
-        }
-        if (soloLectura) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Lock, null, tint = tinta.copy(alpha = 0.7f), modifier = Modifier.size(14.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Ciclo cerrado · solo lectura", style = MaterialTheme.typography.bodySmall, color = tinta.copy(alpha = 0.7f))
-            }
-        }
     }
 }
 
