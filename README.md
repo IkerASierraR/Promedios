@@ -60,6 +60,14 @@ Los cambios de cada versión están en [`CHANGELOG.md`](CHANGELOG.md).
 - A veces se escapa una nota de un solo dígito: queda como pendiente y, si la tabla trae el promedio de la unidad, la app te avisa.
 - Si el curso ya tiene esa unidad, sus evaluaciones pasan a la papelera y entran las de la foto (se avisa antes de guardar).
 
+## Documentación
+
+La [wiki](https://github.com/IkerASierraR/Promedios/wiki) tiene la guía completa:
+
+- **Usar la app:** [guía de uso](https://github.com/IkerASierraR/Promedios/wiki/Guía-de-uso), [notas desde una foto](https://github.com/IkerASierraR/Promedios/wiki/Notas-desde-una-foto) y [preguntas frecuentes](https://github.com/IkerASierraR/Promedios/wiki/Preguntas-frecuentes).
+- **Entender el proyecto:** [cómo se calcula](https://github.com/IkerASierraR/Promedios/wiki/Cómo-se-calcula), [arquitectura](https://github.com/IkerASierraR/Promedios/wiki/Arquitectura) y [base de datos](https://github.com/IkerASierraR/Promedios/wiki/Base-de-datos).
+- **Participar:** [cómo contribuir](CONTRIBUTING.md).
+
 ## Instalar
 
 1. Descarga **`promedio-v2.0.apk`** desde [Releases](https://github.com/IkerASierraR/Promedios/releases/latest).
@@ -96,11 +104,7 @@ cd Promedios
 
 ### Arquitectura
 
-```text
-:app ──┐
-       ├──► :domain ◄── :data
-:widget┘
-```
+<img src="docs/arquitectura.svg" width="560" alt="Los módulos :app, :data y :widget dependen de :domain" />
 
 | Módulo | Contiene |
 |---|---|
