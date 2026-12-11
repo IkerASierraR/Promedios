@@ -61,7 +61,6 @@ import com.promedio.app.ui.componentes.Rotulo
 import com.promedio.app.ui.componentes.Tarjeta
 import com.promedio.app.ui.componentes.colorEstado
 import com.promedio.app.ui.componentes.iconoEstado
-import com.promedio.app.ui.componentes.textoEstado
 import com.promedio.app.ui.theme.EstiloNumero
 import com.promedio.app.ui.theme.EstiloPromedio
 
@@ -308,7 +307,7 @@ private fun FilaValor(f: Fila, numero: Int?, elegida: Boolean, onClick: () -> Un
                     Icon(iconoEstado(estado), null, tint = colorEstado(estado), modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        listOfNotNull(textoEstado(estado), f.detalle).joinToString(", "),
+                        listOfNotNull(estado.texto, f.detalle).joinToString(", "),
                         style = MaterialTheme.typography.bodySmall, color = esquema.onSurfaceVariant,
                     )
                 }

@@ -25,7 +25,6 @@ import com.promedio.app.domain.Estado
 import com.promedio.app.ui.componentes.Rotulo
 import com.promedio.app.ui.componentes.colorEstado
 import com.promedio.app.ui.componentes.iconoEstado
-import com.promedio.app.ui.componentes.textoEstado
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -267,7 +266,7 @@ private fun Contador(e: Estado, n: Int, modifier: Modifier) {
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                textoEstado(e),
+                e.texto,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

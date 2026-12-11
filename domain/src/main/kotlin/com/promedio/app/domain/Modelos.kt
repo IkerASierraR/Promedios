@@ -25,21 +25,21 @@ data class CursoCalc(
     val unidades: List<UnidadCalc>,
 )
 
-enum class Estado {
+enum class Estado(val texto: String) {
     /** Aprueba aunque saque la mínima en todo lo pendiente. */
-    APROBADO,
+    APROBADO("Aprobado"),
 
     /** Aprueba si en lo pendiente mantiene su promedio actual. */
-    EN_CAMINO,
+    EN_CAMINO("En camino"),
 
     /** Todavía puede aprobar, pero necesita más que su promedio actual. */
-    EN_RIESGO,
+    EN_RIESGO("En riesgo"),
 
     /** No aprueba ni con la máxima en todo lo pendiente. */
-    PERDIDO,
+    PERDIDO("Perdido"),
 
     /** Aún no tiene notas. */
-    SIN_DATOS,
+    SIN_DATOS("Sin datos"),
 }
 
 sealed interface ResultadoNecesario {

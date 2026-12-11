@@ -75,30 +75,14 @@ import com.promedio.app.ui.LocalReglas
 import com.promedio.app.ui.theme.EstiloNumero
 import com.promedio.app.ui.theme.EstiloPromedio
 import com.promedio.app.ui.theme.LocalColoresEstado
+import com.promedio.app.ui.theme.colorDe
 import java.math.BigDecimal
 
 val FormaTarjeta = RoundedCornerShape(24.dp)
 val FormaCampo = RoundedCornerShape(16.dp)
 
 @Composable
-fun colorEstado(estado: Estado): Color {
-    val c = LocalColoresEstado.current
-    return when (estado) {
-        Estado.APROBADO -> c.aprobado
-        Estado.EN_CAMINO -> MaterialTheme.colorScheme.primary
-        Estado.EN_RIESGO -> c.enCurso
-        Estado.PERDIDO -> c.desaprobado
-        Estado.SIN_DATOS -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-}
-
-fun textoEstado(estado: Estado) = when (estado) {
-    Estado.APROBADO -> "Aprobado"
-    Estado.EN_CAMINO -> "En camino"
-    Estado.EN_RIESGO -> "En riesgo"
-    Estado.PERDIDO -> "Perdido"
-    Estado.SIN_DATOS -> "Sin datos"
-}
+fun colorEstado(estado: Estado): Color = colorDe(estado, MaterialTheme.colorScheme, LocalColoresEstado.current)
 
 fun iconoEstado(estado: Estado): ImageVector = when (estado) {
     Estado.APROBADO -> Icons.Filled.CheckCircle
@@ -119,7 +103,7 @@ fun EstadoBadge(estado: Estado, modifier: Modifier = Modifier, color: Color = co
     ) {
         Icon(iconoEstado(estado), contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
-        Text(textoEstado(estado), color = color, style = MaterialTheme.typography.labelLarge)
+        Text(estado.texto, color = color, style = MaterialTheme.typography.labelLarge)
     }
 }
 

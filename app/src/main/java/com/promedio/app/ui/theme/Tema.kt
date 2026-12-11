@@ -1,8 +1,10 @@
 package com.promedio.app.ui.theme
 
+import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -24,6 +26,7 @@ import com.promedio.app.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.promedio.app.domain.Estado
 import com.promedio.app.domain.Tema
 
 /**
@@ -188,6 +191,30 @@ val EstiloNumero = TextStyle(fontFamily = Nunito, fontFeatureSettings = "tnum")
 /** Material You (colores del fondo de pantalla) disponible desde Android 12. */
 val soportaColorDinamico: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
+internal fun esquemaDeColor(context: Context, oscuro: Boolean, colorDinamico: Boolean): ColorScheme = when {
+    // La paleta propia es la predeterminada; el color del fondo de pantalla es opcional (Ajustes).
+    colorDinamico && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+        if (oscuro) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    oscuro -> Oscuro
+    else -> Claro
+}
+
+internal fun coloresDeEstado(oscuro: Boolean, colorDinamico: Boolean, esquema: ColorScheme): ColoresEstado =
+    (if (oscuro) EstadoOscuro else EstadoClaro).let {
+        if (colorDinamico && soportaColorDinamico) {
+            it.copy(tinta = esquema.primaryContainer, sobreTinta = esquema.onPrimaryContainer)
+        } else it
+    }
+
+/** Color de un estado dentro del tema. Siempre va acompañado de su ícono y su texto. */
+internal fun colorDe(estado: Estado, esquema: ColorScheme, c: ColoresEstado): Color = when (estado) {
+    Estado.APROBADO -> c.aprobado
+    Estado.EN_CAMINO -> esquema.primary
+    Estado.EN_RIESGO -> c.enCurso
+    Estado.PERDIDO -> c.desaprobado
+    Estado.SIN_DATOS -> esquema.onSurfaceVariant
+}
+
 @Composable
 fun PromedioTheme(tema: Tema, colorDinamico: Boolean = false, content: @Composable () -> Unit) {
     val oscuro = when (tema) {
@@ -196,18 +223,8 @@ fun PromedioTheme(tema: Tema, colorDinamico: Boolean = false, content: @Composab
         Tema.SISTEMA -> isSystemInDarkTheme()
     }
     val context = LocalContext.current
-    val esquema = when {
-        // La paleta propia es la predeterminada; el color del fondo de pantalla es opcional (Ajustes).
-        colorDinamico && soportaColorDinamico ->
-            if (oscuro) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        oscuro -> Oscuro
-        else -> Claro
-    }
-    val estado = (if (oscuro) EstadoOscuro else EstadoClaro).let {
-        if (colorDinamico && soportaColorDinamico) {
-            it.copy(tinta = esquema.primaryContainer, sobreTinta = esquema.onPrimaryContainer)
-        } else it
-    }
+    val esquema = esquemaDeColor(context, oscuro, colorDinamico)
+    val estado = coloresDeEstado(oscuro, colorDinamico, esquema)
     CompositionLocalProvider(LocalColoresEstado provides estado) {
         MaterialTheme(
             colorScheme = esquema,
