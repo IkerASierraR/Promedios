@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,6 +75,9 @@ fun CicloScreen(
     onAbrirCurso: (Long) -> Unit,
     onEvolucion: () -> Unit,
     onVolver: (() -> Unit)? = null,
+    /** Abrir directamente el formulario de ciclo nuevo (acceso directo sin ciclo activo). */
+    crearCiclo: Boolean = false,
+    onCrearCicloAbierto: () -> Unit = {},
 ) {
     val vm = hiltViewModel<CicloViewModel, CicloViewModel.Factory>(key = "ciclo-$cicloId") { it.crear(cicloId) }
     val ui by vm.ui.collectAsStateWithLifecycle()
@@ -86,6 +90,13 @@ fun CicloScreen(
     var formCiclo by remember { mutableStateOf<FormCiclo?>(null) }
     var formCurso by remember { mutableStateOf(false) }
     var confirmarCerrar by remember { mutableStateOf(false) }
+
+    LaunchedEffect(crearCiclo) {
+        if (crearCiclo) {
+            formCiclo = FormCiclo(null)
+            onCrearCicloAbierto()
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,

@@ -21,7 +21,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -67,8 +71,9 @@ private val PESTANAS = listOf(
     Pestana(Rutas.AJUSTES, "Ajustes", Icons.Outlined.Tune, Icons.Filled.Tune),
 )
 
+/** [acceso]: acceso directo por atender, o null. */
 @Composable
-fun PromedioAppUi() {
+fun PromedioAppUi(acceso: Acceso? = null, onAccesoAtendido: () -> Unit = {}) {
     val vm: AjustesViewModel = hiltViewModel()
     val ajustes by vm.ajustes.collectAsStateWithLifecycle()
     val a = ajustes
@@ -77,14 +82,33 @@ fun PromedioAppUi() {
         when {
             a == null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
             a.notaAprobatoriaMil == null -> PrimerArranqueScreen(onGuardar = { vm.guardarReglas(it) })
-            else -> CompositionLocalProvider(LocalReglas provides a.reglas) { NavegacionPrincipal() }
+            else -> CompositionLocalProvider(LocalReglas provides a.reglas) {
+                NavegacionPrincipal(acceso, onAccesoAtendido)
+            }
         }
     }
 }
 
 @Composable
-private fun NavegacionPrincipal() {
+private fun NavegacionPrincipal(acceso: Acceso?, onAccesoAtendido: () -> Unit) {
     val nav = rememberNavController()
+    val accesos: AccesosViewModel = hiltViewModel()
+    var crearCiclo by rememberSaveable { mutableStateOf(false) }
+    var agregarNota by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(acceso) {
+        if (acceso == null) return@LaunchedEffect
+        nav.navigate(Rutas.INICIO) {
+            popUpTo(nav.graph.findStartDestination().id)
+            launchSingleTop = true
+        }
+        agregarNota = false
+        when {
+            !accesos.hayCicloActivo() -> crearCiclo = true
+            acceso == Acceso.AGREGAR_NOTA -> agregarNota = true
+            acceso == Acceso.EVOLUCION -> nav.navigate(Rutas.EVOLUCION)
+        }
+        onAccesoAtendido()
+    }
     val entrada by nav.currentBackStackEntryAsState()
     val destino = entrada?.destination
     val mostrarBarra = PESTANAS.any { p -> destino?.route == p.ruta }
@@ -126,6 +150,8 @@ private fun NavegacionPrincipal() {
             composable(Rutas.INICIO) {
                 CicloScreen(
                     cicloId = null,
+                    crearCiclo = crearCiclo,
+                    onCrearCicloAbierto = { crearCiclo = false },
                     onAbrirCurso = { nav.navigate(Rutas.curso(it)) },
                     onEvolucion = { nav.navigate(Rutas.EVOLUCION) },
                 )
@@ -160,4 +186,5 @@ private fun NavegacionPrincipal() {
             }
         }
     }
+    if (agregarNota) AgregarNotaSheet(accesos, onCerrar = { agregarNota = false })
 }

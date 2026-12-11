@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/acceso_agregar_nota"
+        android:shortcutId="agregar_nota"
+        android:shortcutShortLabel="@string/acceso_agregar_nota">
+        <intent
+            android:action="com.promedio.app.AGREGAR_NOTA"
+            android:targetClass="com.promedio.app.MainActivity"
+            android:targetPackage="com.promedio.app" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/acceso_ciclo"
+        android:shortcutId="ciclo"
+        android:shortcutShortLabel="@string/acceso_ciclo">
+        <intent
+            android:action="com.promedio.app.VER_CICLO"
+            android:targetClass="com.promedio.app.MainActivity"
+            android:targetPackage="com.promedio.app" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/acceso_evolucion"
+        android:shortcutId="evolucion"
+        android:shortcutShortLabel="@string/acceso_evolucion">
+        <intent
+            android:action="com.promedio.app.EVOLUCION"
+            android:targetClass="com.promedio.app.MainActivity"
+            android:targetPackage="com.promedio.app" />
+    </shortcut>
+</shortcuts>
