@@ -2,6 +2,7 @@ package com.promedio.app.ui.theme
 
 import android.content.Context
 import android.os.Build
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -15,6 +16,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -22,6 +24,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
+import androidx.core.view.WindowCompat
 import com.promedio.app.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -223,6 +226,16 @@ fun PromedioTheme(tema: Tema, colorDinamico: Boolean = false, content: @Composab
         Tema.SISTEMA -> isSystemInDarkTheme()
     }
     val context = LocalContext.current
+    // El tema elegido en Ajustes puede no ser el del sistema: la hora y la batería deben contrastar con el de la app.
+    val activity = LocalActivity.current
+    SideEffect {
+        activity?.window?.let { w ->
+            WindowCompat.getInsetsController(w, w.decorView).run {
+                isAppearanceLightStatusBars = !oscuro
+                isAppearanceLightNavigationBars = !oscuro
+            }
+        }
+    }
     val esquema = esquemaDeColor(context, oscuro, colorDinamico)
     val estado = coloresDeEstado(oscuro, colorDinamico, esquema)
     CompositionLocalProvider(LocalColoresEstado provides estado) {
