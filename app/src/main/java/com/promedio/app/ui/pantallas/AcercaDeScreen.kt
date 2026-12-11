@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
@@ -41,13 +40,11 @@ import com.promedio.app.R
 import com.promedio.app.ui.componentes.IconoCuadro
 import com.promedio.app.ui.componentes.Tarjeta
 import com.promedio.app.ui.theme.EstiloNumero
-import com.promedio.app.ui.theme.LocalColoresEstado
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AcercaDeScreen(onVolver: () -> Unit) {
     val esquema = MaterialTheme.colorScheme
-    val c = LocalColoresEstado.current
     Scaffold(
         containerColor = esquema.background,
         topBar = {
@@ -90,12 +87,6 @@ fun AcercaDeScreen(onVolver: () -> Unit) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
-            Box(
-                Modifier.fillMaxWidth().background(c.tinta, RoundedCornerShape(28.dp)).padding(horizontal = 20.dp, vertical = 28.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("Creado por pikerby7", style = MaterialTheme.typography.headlineSmall, color = c.sobreTinta)
-            }
             Tarjeta {
                 Row(Modifier.padding(16.dp)) {
                     IconoCuadro(Icons.Outlined.Lock, tamano = 40.dp)
@@ -114,6 +105,7 @@ fun AcercaDeScreen(onVolver: () -> Unit) {
                     }
                 }
             }
+            Text("Creado por pikerby7", style = MaterialTheme.typography.labelMedium, color = esquema.onSurfaceVariant)
         }
     }
 }
