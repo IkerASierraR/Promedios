@@ -15,8 +15,8 @@ android {
         applicationId = "com.promedio.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "2.0"
         // ML Kit trae librerías nativas: solo se incluyen las de celulares (ARM) para aligerar el APK.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
@@ -64,6 +64,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true // versión en "Acerca de"
     }
 }
 

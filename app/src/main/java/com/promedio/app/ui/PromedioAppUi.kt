@@ -39,6 +39,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.promedio.app.domain.Tema
+import com.promedio.app.ui.pantallas.AcercaDeScreen
 import com.promedio.app.ui.pantallas.AjustesScreen
 import com.promedio.app.ui.pantallas.CicloScreen
 import com.promedio.app.ui.pantallas.CursoScreen
@@ -58,6 +59,7 @@ object Rutas {
     const val EVOLUCION = "evolucion"
     const val EVOLUCION_CICLO = "evolucion/ciclo/{id}"
     const val EVOLUCION_CURSO = "evolucion/curso/{id}"
+    const val ACERCA_DE = "acerca-de"
     const val RESUMEN = "resumen/{id}"
     fun resumen(id: Long) = "resumen/$id"
     fun evolucionCiclo(id: Long) = "evolucion/ciclo/$id"
@@ -166,7 +168,8 @@ private fun NavegacionPrincipal(acceso: Acceso?, onAccesoAtendido: () -> Unit) {
                     onResumen = { nav.navigate(Rutas.resumen(it)) },
                 )
             }
-            composable(Rutas.AJUSTES) { AjustesScreen() }
+            composable(Rutas.AJUSTES) { AjustesScreen(onAcercaDe = { nav.navigate(Rutas.ACERCA_DE) }) }
+            composable(Rutas.ACERCA_DE) { AcercaDeScreen(onVolver = { nav.popBackStack() }) }
             composable(Rutas.CURSO, arguments = listOf(navArgument("id") { type = NavType.LongType })) { e ->
                 val id = e.arguments!!.getLong("id")
                 CursoScreen(

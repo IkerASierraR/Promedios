@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.Colorize
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Grade
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PhoneAndroid
@@ -50,7 +51,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.promedio.app.BuildConfig
 import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -131,7 +134,7 @@ fun HistorialScreen(onAbrirCiclo: (Long) -> Unit, onResumen: (Long) -> Unit) {
 /** 3.8 Ajustes. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AjustesScreen() {
+fun AjustesScreen(onAcercaDe: () -> Unit) {
     val vm: AjustesViewModel = hiltViewModel()
     val ajustes by vm.ajustes.collectAsStateWithLifecycle()
     Scaffold(
@@ -192,6 +195,19 @@ fun AjustesScreen() {
                 }
             }
 
+            Tarjeta(onClick = onAcercaDe) {
+                Row(
+                    Modifier.padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.weight(1f)) { TituloSeccion(Icons.Outlined.Info, "Acerca de") }
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
                 Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
@@ -201,6 +217,14 @@ fun AjustesScreen() {
                     modifier = Modifier.padding(start = 8.dp),
                 )
             }
+
+            Text(
+                "Promedio v${BuildConfig.VERSION_NAME} · por pikerby7",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
