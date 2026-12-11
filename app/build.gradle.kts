@@ -1,3 +1,4 @@
+import com.android.build.api.artifact.SingleArtifact
 import java.util.Properties
 
 plugins {
@@ -66,6 +67,32 @@ android {
         compose = true
         buildConfig = true // versión en "Acerca de"
     }
+}
+
+// Las pruebas de seguridad revisan el manifest final de release y si R8 está activo.
+class DatosDeRelease(
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) val manifest: Provider<RegularFile>,
+    @get:Input val minificado: Boolean,
+    @get:Internal val raiz: String,
+) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf(
+        "-Dpromedio.manifest=${manifest.get().asFile}", "-Dpromedio.minificado=$minificado", "-Dpromedio.raiz=$raiz",
+    )
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { v ->
+        val datos = DatosDeRelease(
+            v.artifacts.get(SingleArtifact.MERGED_MANIFEST), android.buildTypes.getByName("release").isMinifyEnabled, "$rootDir",
+        )
+        tasks.withType<Test>().configureEach { jvmArgumentProviders += datos }
+    }
+}
+
+// La prueba de "sin registros" lee el código de todos los módulos.
+tasks.withType<Test>().configureEach {
+    inputs.files(listOf("app", "data", "domain", "widget").map { fileTree("$rootDir/$it/src/main") })
+        .withPropertyName("codigo").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 kotlin {

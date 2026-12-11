@@ -35,5 +35,30 @@
             android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
             tools:ignore="MissingClass"
             tools:node="remove" />
+
+        <!--
+            Las librerías exportan estos componentes para que los llame el sistema (widgets, tareas, perfiles).
+            El sistema no necesita que estén exportados; así, desde fuera solo se puede abrir MainActivity.
+        -->
+        <service
+            android:name="androidx.glance.appwidget.GlanceRemoteViewsService"
+            android:exported="false"
+            tools:ignore="MissingClass"
+            tools:replace="android:exported" />
+        <service
+            android:name="androidx.work.impl.background.systemjob.SystemJobService"
+            android:exported="false"
+            tools:ignore="MissingClass"
+            tools:replace="android:exported" />
+        <receiver
+            android:name="androidx.work.impl.diagnostics.DiagnosticsReceiver"
+            android:exported="false"
+            tools:ignore="MissingClass"
+            tools:replace="android:exported" />
+        <receiver
+            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+            android:exported="false"
+            tools:ignore="MissingClass"
+            tools:replace="android:exported" />
     </application>
 </manifest>
