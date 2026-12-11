@@ -255,7 +255,7 @@ private fun SinCiclo(lienzo: Lienzo) {
         Spacer(GlanceModifier.width(10.dp))
         Column {
             lienzo.Texto("Sin ciclo activo", 14f, 800, lienzo.claro.texto, lienzo.oscuro.texto, ancho - 50f)
-            lienzo.Texto("Toca para crear uno", 12f, 600, lienzo.claro.textoSuave, lienzo.oscuro.textoSuave, ancho - 50f)
+            lienzo.Texto("Crear ciclo", 12f, 600, lienzo.claro.textoSuave, lienzo.oscuro.textoSuave, ancho - 50f)
         }
     }
 }
