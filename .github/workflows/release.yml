@@ -47,6 +47,14 @@ jobs:
           } > keystore.properties
       - name: Generar APK y AAB
         run: ./gradlew assembleRelease bundleRelease
+      - name: Comprobar que R8 no rompió los widgets
+        run: |
+          # WorkManager crea esta clase por reflexión: si R8 borra su constructor, los widgets no cargan.
+          usage=app/build/outputs/mapping/release/usage.txt
+          test -f "$usage"
+          if grep -A1 '^androidx.work.OverwritingInputMerger:' "$usage" | grep -q '<init>'; then
+            echo "Falta la regla de widget/consumer-rules.pro"; exit 1
+          fi
       - name: Comprobar la firma
         run: |
           apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
